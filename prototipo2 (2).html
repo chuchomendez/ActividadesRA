@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AR Arrays — Aprende Arreglos en Realidad Aumentada</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+  <style>
+    :root {
+      --bg: #07080f;
+      --surface: #0d1117;
+      --card: #131823;
+      --card2: #1a2235;
+      --border: #1f2d44;
+      --primary: #4ecdc4;
+      --primary-dim: rgba(78,205,196,0.15);
+      --primary-glow: rgba(78,205,196,0.4);
+      --secondary: #ffd700;
+      --secondary-dim: rgba(255,215,0,0.12);
+      --accent: #ff6b9d;
+      --text: #e8edf5;
+      --text-dim: #7a8fa8;
+      --text-muted: #4a5568;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* ── SCREENS ──────────────────────────────── */
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      transition: opacity .35s ease, transform .35s ease;
+      will-change: opacity, transform;
+      padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 16px);
+    }
+    .screen.hidden { opacity: 0; pointer-events: none; transform: translateY(24px); }
+
+    /* ── WELCOME SCREEN ─────────────────────── */
+    #screen-home {
+      background: var(--bg);
+      align-items: center; justify-content: center;
+      gap: 0;
+      overflow-y: auto;
+    }
+
+    .hero-graphic {
+      width: 100%; max-width: 320px;
+      margin: 0 auto 32px;
+      position: relative;
+    }
+    .array-visual {
+      display: flex; gap: 8px; justify-content: center;
+      padding: 8px;
+    }
+    .locker-preview {
+      width: 56px; height: 72px;
+      background: var(--card2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px;
+      position: relative;
+      transition: all .3s ease;
+    }
+    .locker-preview.lit {
+      border-color: var(--primary);
+      background: var(--primary-dim);
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+    .locker-preview .idx {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; font-weight: 600;
+      color: var(--text-dim);
+      position: absolute; top: 6px;
+    }
+    .locker-preview .val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; font-weight: 700;
+      color: var(--primary);
+    }
+    .locker-preview.lit .val { color: var(--primary); }
+    .locker-preview.empty .val { color: var(--text-muted); font-size: 11px; }
+
+    .hero-title {
+      text-align: center; margin-bottom: 8px;
+    }
+    .hero-title h1 {
+      font-size: clamp(28px, 7vw, 38px);
+      font-weight: 700; letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .hero-title h1 span { color: var(--primary); }
+    .hero-title p {
+      font-size: 15px; color: var(--text-dim);
+      margin-top: 8px; line-height: 1.5;
+    }
+
+    .features {
+      width: 100%; max-width: 360px;
+      display: flex; flex-direction: column; gap: 10px;
+      margin: 24px auto 0;
+    }
+    .feature-item {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .feature-icon {
+      width: 38px; height: 38px; flex-shrink: 0;
+      background: var(--primary-dim);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .feature-text h3 { font-size: 14px; font-weight: 600; }
+    .feature-text p { font-size: 12px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+
+    .cta-zone {
+      width: 100%; max-width: 360px;
+      margin: 24px auto 0;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* ── LEARN SCREEN ───────────────────────── */
+    #screen-learn {
+      background: var(--bg);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .page-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .back-btn {
+      width: 40px; height: 40px; flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text);
+      font-size: 18px;
+    }
+    .page-header h2 {
+      font-size: 20px; font-weight: 700;
+    }
+
+    .lesson-tabs {
+      display: flex; gap: 8px;
+      overflow-x: auto; padding-bottom: 4px;
+      margin-bottom: 20px;
+      scrollbar-width: none;
+    }
+    .lesson-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      color: var(--text-dim);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: var(--primary-dim);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .lesson-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .lesson-card h3 {
+      font-size: 16px; font-weight: 600;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+    }
+    .lesson-card p {
+      font-size: 14px; color: var(--text-dim);
+      line-height: 1.6; margin-bottom: 12px;
+    }
+    .lesson-card p:last-child { margin-bottom: 0; }
+
+    .code-block {
+      background: #0a0e17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .kw { color: #ff79c6; }
+    .str { color: #f1fa8c; }
+    .num { color: #bd93f9; }
+    .fn { color: var(--primary); }
+    .cm { color: #6272a4; }
+    .op { color: #ff6b9d; }
+
+    .array-demo {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .cell {
+      min-width: 52px; padding: 8px 10px;
+      background: var(--card2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      text-align: center;
+    }
+    .cell .c-idx {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: var(--text-muted);
+      display: block;
+    }
+    .cell .c-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; font-weight: 700;
+      color: var(--text);
+      display: block; margin-top: 2px;
+    }
+    .cell.highlight { border-color: var(--primary); background: var(--primary-dim); }
+    .cell.highlight .c-val { color: var(--primary); }
+
+    /* ── AR SIMULATOR ───────────────────────── */
+    #screen-sim {
+      background: var(--bg);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sim-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .array-state-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .array-state-bar label {
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted);
+      font-weight: 600;
+    }
+    .code-output {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; color: var(--primary);
+      margin-top: 6px; word-break: break-all;
+    }
+
+    .lockers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .locker-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      cursor: pointer;
+      transition: all .2s ease;
+      min-height: 100px; justify-content: center;
+      -webkit-user-select: none; user-select: none;
+      touch-action: manipulation;
+    }
+    .locker-card:active { transform: scale(0.96); }
+    .locker-card.selected {
+      border-color: var(--secondary);
+      background: var(--secondary-dim);
+      box-shadow: 0 0 20px rgba(255,215,0,0.2);
+    }
+    .locker-card.filled {
+      border-color: var(--primary);
+      background: var(--primary-dim);
+    }
+    .locker-icon { font-size: 28px; }
+    .locker-index {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--text-muted); font-weight: 600;
+    }
+    .locker-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; font-weight: 700;
+      color: var(--primary);
+      min-height: 22px; text-align: center;
+    }
+    .locker-value.empty-val { color: var(--text-muted); font-size: 11px; }
+
+    .input-zone {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .input-zone label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text-dim); margin-bottom: 10px;
+      text-transform: uppercase; letter-spacing: 0.07em;
+    }
+    .selected-indicator {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; color: var(--secondary);
+      margin-bottom: 12px; min-height: 22px;
+    }
+    .input-row {
+      display: flex; gap: 10px;
+    }
+    input[type="text"], input[type="number"] {
+      flex: 1;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+      -webkit-appearance: none; appearance: none;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+    }
+    input::placeholder { color: var(--text-muted); }
+
+    .op-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px; margin-top: 16px;
+    }
+    .op-btn {
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 10px;
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer; color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px; font-weight: 600;
+      touch-action: manipulation;
+      transition: all .2s;
+    }
+    .op-btn:active { transform: scale(0.97); }
+    .op-btn .op-icon { font-size: 18px; }
+    .op-btn.danger { border-color: rgba(255,107,157,0.3); }
+    .op-btn.danger:active { background: rgba(255,107,157,0.1); }
+
+    /* ── AR MODE ────────────────────────────── */
+    #screen-ar {
+      padding: 0;
+      background: #000;
+    }
+    #screen-ar.hidden { display: none; }
+
+    #ar-scene {
+      position: fixed; inset: 0;
+      width: 100% !important; height: 100% !important;
+    }
+    .a-canvas { width: 100% !important; height: 100% !important; }
+
+    .ar-ui-overlay {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 10;
+      display: flex; flex-direction: column;
+      justify-content: space-between;
+      padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 16px);
+    }
+    .ar-top-bar {
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .ar-badge {
+      background: rgba(7,8,15,0.8);
+      border: 1px solid rgba(78,205,196,0.3);
+      border-radius: 100px;
+      padding: 8px 16px;
+      font-size: 13px; font-weight: 600;
+      color: var(--primary);
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+    }
+    .ar-exit-btn {
+      background: rgba(7,8,15,0.8);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 18px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px; font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .ar-hint {
+      background: rgba(7,8,15,0.85);
+      border: 1px solid rgba(78,205,196,0.2);
+      border-radius: 14px;
+      padding: 16px 20px;
+      backdrop-filter: blur(16px);
+      pointer-events: auto;
+    }
+    .ar-hint h4 {
+      font-size: 13px; font-weight: 700;
+      color: var(--primary); margin-bottom: 6px;
+    }
+    .ar-hint p { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+    .hiro-img { width: 60px; border-radius: 8px; margin-top: 10px; }
+    .ar-array-display {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .ar-cell {
+      background: rgba(78,205,196,0.15);
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px; font-weight: 700;
+      color: var(--primary);
+    }
+    .ar-cell.empty-ar { border-color: var(--border); background: rgba(255,255,255,0.05); color: var(--text-muted); }
+
+    /* ── AR MEJORADO (cuestionario: comprensión, uso, obstáculos) ───── */
+    /* Mientras la AR está activa, el fondo de html/body debe ser transparente
+       para que se vea el video de la cámara (AR.js lo coloca detrás, z-index negativo) */
+    html.ar-on, body.ar-on { background: transparent !important; }
+    #screen-ar { overflow-y: auto; }
+    #screen-ar.ar-live { background: transparent; overflow: hidden; }
+    .arjs-loader { display: none !important; }
+    body.ar-on #toast {
+      bottom: auto; top: calc(var(--safe-top) + 64px);
+      transform: translateX(-50%) translateY(-30px);
+    }
+    body.ar-on #toast.show { transform: translateX(-50%) translateY(0); }
+
+    #ar-perm-screen { justify-content: flex-start; padding: 8px 0 24px; gap: 12px; }
+    .ar-steps { list-style: none; width: 100%; max-width: 300px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+    .ar-steps li {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+      font-size: 12.5px; color: var(--text-dim); line-height: 1.45;
+    }
+    .ar-steps li b { color: var(--text); }
+    .ar-steps .n {
+      flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--primary-dim); color: var(--primary);
+      font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center;
+    }
+
+    .ar-ui-overlay { justify-content: flex-start !important; gap: 10px; }
+    .ar-top-right { display: flex; gap: 8px; pointer-events: auto; }
+    .ar-icon-btn {
+      background: rgba(7,8,15,0.8); border: 1px solid var(--border);
+      border-radius: 100px; width: 36px; height: 36px;
+      color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(12px); touch-action: manipulation;
+    }
+    .ar-badge.ok   { color: var(--primary);  border-color: rgba(78,205,196,0.5); }
+    .ar-badge.warn { color: var(--secondary); border-color: rgba(255,215,0,0.5); }
+
+    .ar-card {
+      background: rgba(7,8,15,0.88); border: 1px solid rgba(78,205,196,0.25);
+      border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(16px);
+      font-size: 12px; color: var(--text-dim); line-height: 1.5; pointer-events: auto;
+    }
+    .ar-card h4 { font-size: 13px; color: var(--primary); margin-bottom: 4px; }
+    #ar-tips { display: none; border-color: rgba(255,215,0,0.4); }
+    #ar-tips h4 { color: var(--secondary); }
+    #ar-challenge { display: none; border-color: rgba(255,107,157,0.4); }
+    #ar-challenge h4 { color: var(--accent); display: flex; justify-content: space-between; }
+    #ar-challenge.done { border-color: rgba(78,205,196,0.7); }
+    #ar-challenge .txt { color: var(--text); font-size: 13px; font-weight: 600; }
+
+    #ar-loader {
+      position: absolute; inset: 0; z-index: 650;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      background: rgba(7,8,15,0.88); color: var(--text); font-size: 14px; text-align: center; padding: 24px;
+    }
+    #ar-loader .spin {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3px solid var(--border); border-top-color: var(--primary);
+      animation: arspin 0.9s linear infinite;
+    }
+    @keyframes arspin { to { transform: rotate(360deg); } }
+
+    #ar-onboard {
+      position: absolute; inset: 0; z-index: 800; display: none;
+      align-items: center; justify-content: center; padding: 20px;
+      background: rgba(7,8,15,0.82); backdrop-filter: blur(6px);
+    }
+    #ar-onboard .ar-card { max-width: 320px; width: 100%; padding: 18px; }
+    #ar-onboard h3 { font-size: 17px; color: var(--text); margin-bottom: 10px; }
+
+    .ar-sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 700;
+      background: rgba(13,17,23,0.95); border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0; backdrop-filter: blur(16px);
+      padding: 6px 16px calc(var(--safe-bottom) + 12px);
+      max-height: 52vh; overflow-y: auto; pointer-events: auto;
+    }
+    .ar-sheet-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 0 8px; cursor: pointer; touch-action: manipulation;
+      font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted);
+    }
+    .ar-grab { width: 36px; height: 4px; border-radius: 4px; background: var(--border); }
+    .ar-pseudo {
+      background: #05070c; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      color: var(--text); white-space: pre; overflow-x: auto; line-height: 1.6;
+    }
+    .ar-pseudo .kw { color: var(--accent); font-weight: 700; }
+    .ar-pseudo .cm { color: var(--text-muted); font-style: italic; }
+    .ar-pseudo .str { color: var(--secondary); }
+    .ar-pseudo .num { color: var(--primary); }
+    .ar-pseudo .op { color: var(--primary); font-weight: 700; }
+    .ar-note { font-size: 12px; color: var(--text-dim); line-height: 1.45; margin: 8px 0 2px; }
+    .ar-array-display .ar-cell { cursor: pointer; font-family: 'JetBrains Mono', monospace; touch-action: manipulation; }
+    .ar-cell.sel { border-color: var(--secondary); background: var(--secondary-dim); color: var(--secondary); }
+    .ar-input-row { display: flex; gap: 8px; margin-top: 12px; }
+    .ar-input-row input {
+      flex: 1; min-width: 0; background: var(--card2); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-family: 'JetBrains Mono', monospace;
+      font-size: 16px; color: var(--text); outline: none;
+    }
+    .ar-input-row input:focus { border-color: var(--secondary); }
+    .ar-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .ar-ops button, .ar-input-row button {
+      background: var(--card2); border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px 6px; font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; font-weight: 600;
+      color: var(--text); cursor: pointer; touch-action: manipulation;
+    }
+    .ar-ops button:active, .ar-input-row button:active { transform: scale(0.97); }
+    .ar-input-row button.gold { background: var(--secondary); color: #07080f; border: none; padding: 11px 16px; font-weight: 700; }
+    .ar-ops button.danger { border-color: rgba(255,107,157,0.35); color: var(--accent); }
+    .ar-sheet.collapsed #ar-sheet-body { display: none; }
+    /* ── NIVELES Y JUEGO DE CUBOS ───────────── */
+    .ar-levelbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+    .ar-lvl {
+      background: rgba(7,8,15,0.8); border: 1px solid var(--border); border-radius: 100px;
+      padding: 6px 12px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700;
+      color: var(--text-dim); cursor: pointer; backdrop-filter: blur(12px); touch-action: manipulation;
+    }
+    .ar-lvl.on { background: var(--primary); color: #07080f; border-color: var(--primary); }
+    .ar-lvl.lock { opacity: 0.55; }
+    .ar-lvl-title {
+      font-size: 12px; font-weight: 600; color: var(--text);
+      background: rgba(7,8,15,0.8); border: 1px solid var(--border); border-radius: 100px;
+      padding: 6px 12px; backdrop-filter: blur(12px);
+    }
+    .ar-pseudo { max-height: 24vh; overflow: auto; }
+    .ar-cell.static { cursor: default; }
+
+
+    /* ── BUTTONS ────────────────────────────── */
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 15px 24px;
+      border-radius: var(--radius-sm);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; border: none;
+      transition: all .2s ease;
+      touch-action: manipulation;
+      -webkit-user-select: none; user-select: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--primary);
+      color: #07080f;
+      box-shadow: 0 4px 24px var(--primary-glow);
+    }
+    .btn-primary:active { box-shadow: 0 2px 12px var(--primary-glow); }
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1.5px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(255,107,157,0.15);
+      color: var(--accent);
+      border: 1.5px solid rgba(255,107,157,0.3);
+    }
+    .btn-ar {
+      background: linear-gradient(135deg, var(--primary) 0%, #36b3ab 100%);
+      color: #07080f;
+      box-shadow: 0 6px 32px var(--primary-glow);
+      font-size: 16px;
+    }
+
+    /* ── TOAST ──────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 24px);
+      left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 12px 24px;
+      font-size: 13px; font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      z-index: 9999;
+      transition: transform .3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .3s;
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(12px);
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0px);
+      opacity: 1;
+    }
+    #toast.success { border-color: rgba(78,205,196,0.4); color: var(--primary); }
+    #toast.warn { border-color: rgba(255,215,0,0.4); color: var(--secondary); }
+
+    /* ── BOTTOM NAV ─────────────────────────── */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: calc(64px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(13,17,23,0.95);
+      border-top: 1px solid var(--border);
+      display: flex;
+      backdrop-filter: blur(20px);
+      z-index: 100;
+    }
+    #bottom-nav.hidden { display: none; }
+    .nav-item {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: opacity .15s;
+    }
+    .nav-item:active { opacity: 0.7; }
+    .nav-icon { font-size: 22px; }
+    .nav-label { font-size: 10px; font-weight: 600; color: var(--text-muted); }
+    .nav-item.active .nav-icon { filter: drop-shadow(0 0 6px var(--primary)); }
+    .nav-item.active .nav-label { color: var(--primary); }
+
+    /* ── SCROLLABLE PADDING ─────────────────── */
+    .has-nav { padding-bottom: calc(80px + var(--safe-bottom)) !important; }
+
+    /* ── ANIMATIONS ─────────────────────────── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 10px var(--primary-glow); }
+      50% { box-shadow: 0 0 30px var(--primary-glow); }
+    }
+    .locker-preview.lit { animation: pulse-glow 2s ease-in-out infinite; }
+
+    /* ── MARKER INSTRUCTION ───────────────── */
+    .marker-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .marker-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+    .marker-box p { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+    .hiro-preview {
+      width: 100px; height: 100px;
+      border: 3px solid var(--primary);
+      border-radius: 12px;
+      margin: 14px auto;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .hiro-preview img { width: 100%; }
+
+    /* ── SECTION TITLE ──────────────────────── */
+    .section-title {
+      font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* ── PERMISSION SCREEN ──────────────────── */
+    .centered-content {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; gap: 16px;
+    }
+    .perm-icon { font-size: 56px; }
+    .perm-title { font-size: 22px; font-weight: 700; }
+    .perm-body { font-size: 14px; color: var(--text-dim); line-height: 1.6; max-width: 280px; }
+
+    /* ── QUIZ SCREEN SCROLL ─────────────────── */
+    #screen-quiz {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── QUIZ CARD ──────────────────────────── */
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .quiz-card .q-num {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--primary); font-weight: 700; margin-bottom: 8px;
+    }
+    .quiz-card .q-text { font-size: 15px; font-weight: 600; margin-bottom: 14px; line-height: 1.5; }
+    .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+    .quiz-opt {
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; color: var(--text);
+      cursor: pointer; text-align: left;
+      touch-action: manipulation;
+      transition: all .15s;
+    }
+    .quiz-opt:active { transform: scale(0.98); }
+    .quiz-opt.correct { border-color: var(--primary); background: var(--primary-dim); color: var(--primary); }
+    .quiz-opt.wrong { border-color: var(--accent); background: rgba(255,107,157,0.1); color: var(--accent); }
+    .quiz-opt.disabled { pointer-events: none; opacity: 0.55; }
+    .quiz-feedback {
+      margin-top: 12px; font-size: 13px; font-weight: 500;
+      padding: 10px 14px; border-radius: 8px; display: none;
+      line-height: 1.5;
+    }
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok { background: var(--primary-dim); color: var(--primary); }
+    .quiz-feedback.err { background: rgba(255,107,157,0.1); color: var(--accent); }
+
+    /* ── RESULTADO FINAL ─────────────────────── */
+    #quiz-result {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .result-score {
+      font-size: 56px; font-weight: 800;
+      line-height: 1; margin: 12px 0 4px;
+    }
+    .result-score.perfect { color: var(--primary); }
+    .result-score.good    { color: var(--secondary); }
+    .result-score.needs   { color: var(--accent); }
+    .result-label { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .result-sub   { font-size: 13px; color: var(--text-dim); margin-bottom: 20px; }
+    .weak-areas {
+      text-align: left;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+    .weak-areas h4 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: .07em;
+      color: var(--text-muted); margin-bottom: 10px; font-weight: 700;
+    }
+    .weak-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 13px; color: var(--text-dim);
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+      line-height: 1.5;
+    }
+    .weak-item:last-child { border-bottom: none; }
+    .weak-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); flex-shrink: 0; margin-top: 5px;
+    }
+    .strong-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--primary); padding: 4px 0;
+    }
+
+    /* Scroll snap for smooth experience */
+    #screen-home { scroll-snap-type: none; }
+  </style>
+</head>
+<body>
+
+<!-- ── BOTTOM NAV ──────────────────────────── -->
+<nav id="bottom-nav">
+  <div class="nav-item active" onclick="showScreen('home')">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">Inicio</div>
+  </div>
+  <div class="nav-item" onclick="showScreen('learn')">
+    <div class="nav-icon">📚</div>
+    <div class="nav-label">Aprender</div>
+  </div>
+  <div class="nav-item" onclick="showScreen('sim')">
+    <div class="nav-icon">🧩</div>
+    <div class="nav-label">Simular</div>
+  </div>
+  <div class="nav-item" onclick="showScreen('quiz')">
+    <div class="nav-icon">🎯</div>
+    <div class="nav-label">Quiz</div>
+  </div>
+  <div class="nav-item" onclick="startAR()">
+    <div class="nav-icon">📱</div>
+    <div class="nav-label">AR</div>
+  </div>
+</nav>
+
+<!-- ── TOAST ──────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: HOME
+════════════════════════════════════════ -->
+<div id="screen-home" class="screen has-nav">
+
+  <div class="hero-graphic">
+    <div class="array-visual" id="hero-array">
+      <div class="locker-preview lit">
+        <span class="idx">[0]</span>
+        <span class="val">🍎</span>
+      </div>
+      <div class="locker-preview lit">
+        <span class="idx">[1]</span>
+        <span class="val">🎮</span>
+      </div>
+      <div class="locker-preview">
+        <span class="idx">[2]</span>
+        <span class="val empty-val">null</span>
+      </div>
+      <div class="locker-preview">
+        <span class="idx">[3]</span>
+        <span class="val empty-val">null</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-title">
+    <h1>Aprende <span>Arrays</span><br>en Realidad Aumentada</h1>
+    <p>Visualiza arreglos como lockers en el mundo real usando la cámara de tu celular.</p>
+  </div>
+
+  <div class="features">
+    <div class="feature-item">
+      <div class="feature-icon">🔬</div>
+      <div class="feature-text">
+        <h3>Realidad Aumentada</h3>
+        <p>Apunta al marcador Hiro y mira los lockers aparecer en 3D</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🧩</div>
+      <div class="feature-text">
+        <h3>Simulador Interactivo</h3>
+        <p>Guarda, lee y borra valores del arreglo con tus dedos</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-text">
+        <h3>Quiz de práctica</h3>
+        <p>Pon a prueba lo que aprendiste con ejercicios interactivos</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta-zone">
+    <button class="btn btn-ar" onclick="startAR()">
+      📱 Iniciar experiencia AR
+    </button>
+    <button class="btn btn-secondary" onclick="showScreen('sim')">
+      🧩 Usar simulador
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: LEARN
+════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════
+     SCREEN: LEARN
+════════════════════════════════════════ -->
+<div id="screen-learn" class="screen has-nav hidden">
+
+  <div class="page-header">
+    <div class="back-btn" onclick="showScreen('home')">←</div>
+    <h2>📚 Aprende Arreglos</h2>
+  </div>
+
+  <div class="lesson-tabs">
+    <button class="tab-btn active" onclick="showLesson(0, this)">¿Qué es?</button>
+    <button class="tab-btn" onclick="showLesson(1, this)">Índices</button>
+    <button class="tab-btn" onclick="showLesson(2, this)">Operaciones</button>
+    <button class="tab-btn" onclick="showLesson(3, this)">Recorrido</button>
+  </div>
+
+  <!-- ── TAB 0: ¿Qué es un arreglo? ── -->
+  <div id="lesson-0" class="lesson-content">
+
+    <div class="lesson-card">
+      <h3>🗄️ ¿Qué es un arreglo?</h3>
+      <p>Un <strong>arreglo</strong> es una estructura de datos que permite almacenar varios valores bajo un mismo nombre, organizados en posiciones numeradas llamadas <strong>índices</strong>.</p>
+      <p>Imagínalo como una fila de <strong>lockers numerados</strong>: cada locker guarda un dato y su número es la dirección para acceder a él.</p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>💡 Analogía: los lockers</h3>
+      <div class="array-demo">
+        <div class="cell highlight"><span class="c-idx">[0]</span><span class="c-val">🍎</span></div>
+        <div class="cell highlight"><span class="c-idx">[1]</span><span class="c-val">42</span></div>
+        <div class="cell highlight"><span class="c-idx">[2]</span><span class="c-val">Hola</span></div>
+        <div class="cell"><span class="c-idx">[3]</span><span class="c-val" style="color:var(--text-muted);font-size:11px">vacío</span></div>
+      </div>
+      <p>Cada posición del arreglo puede guardar un dato diferente: un número, una palabra, un símbolo, etc.</p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>📝 Declarar un arreglo en pseudocódigo</h3>
+      <p>Para crear un arreglo indicamos su nombre y cuántos elementos va a guardar:</p>
+      <div class="code-block"><span class="cm">{ Arreglo vacío de 5 posiciones }</span>
+<span class="kw">ARREGLO</span> lockers[<span class="num">5</span>]
+
+<span class="cm">{ Arreglo con valores iniciales }</span>
+<span class="kw">ARREGLO</span> frutas[<span class="num">3</span>] <span class="op">←</span> [<span class="str">"manzana"</span>, <span class="str">"pera"</span>, <span class="str">"uva"</span>]
+
+<span class="cm">{ El tamaño queda fijo al declararlo }</span>
+<span class="cm">{ frutas tiene exactamente 3 posiciones }</span></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:8px">La flecha <code style="color:var(--primary)">←</code> significa "se le asigna el valor". Es la notación típica de pseudocódigo.</p>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 1: Índices ── -->
+  <div id="lesson-1" class="lesson-content hidden">
+
+    <div class="lesson-card">
+      <h3>🔢 Los índices empiezan en 0</h3>
+      <p>En los arreglos el conteo <strong>siempre empieza desde 0</strong>, no desde 1. El primer elemento está en la posición 0, el segundo en la 1, y así sucesivamente.</p>
+      <div class="array-demo" style="margin:14px 0;">
+        <div class="cell highlight"><span class="c-idx">[0]</span><span class="c-val">🐶</span></div>
+        <div class="cell"><span class="c-idx">[1]</span><span class="c-val">🐱</span></div>
+        <div class="cell"><span class="c-idx">[2]</span><span class="c-val">🐭</span></div>
+        <div class="cell"><span class="c-idx">[3]</span><span class="c-val">🐹</span></div>
+      </div>
+      <div class="code-block"><span class="kw">ARREGLO</span> animales[<span class="num">4</span>] <span class="op">←</span> [<span class="str">"Perro"</span>, <span class="str">"Gato"</span>, <span class="str">"Ratón"</span>, <span class="str">"Hámster"</span>]
+
+<span class="cm">{ Leer el primer elemento (índice 0): }</span>
+<span class="kw">MOSTRAR</span> animales[<span class="num">0</span>]   <span class="cm">→ "Perro"</span>
+
+<span class="cm">{ Leer el tercer elemento (índice 2): }</span>
+<span class="kw">MOSTRAR</span> animales[<span class="num">2</span>]   <span class="cm">→ "Ratón"</span>
+
+<span class="cm">{ ¡Cuidado! Índice fuera de rango: }</span>
+<span class="kw">MOSTRAR</span> animales[<span class="num">5</span>]   <span class="cm">→ ERROR (no existe)</span></div>
+    </div>
+
+    <div class="lesson-card">
+      <h3>📏 Tamaño del arreglo</h3>
+      <p>El <strong>tamaño</strong> (o longitud) indica cuántas posiciones tiene el arreglo. El índice del último elemento es siempre <code style="color:var(--primary)">tamaño - 1</code>.</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> colores[<span class="num">3</span>] <span class="op">←</span> [<span class="str">"rojo"</span>, <span class="str">"verde"</span>, <span class="str">"azul"</span>]
+
+<span class="cm">{ El tamaño es 3 }</span>
+<span class="cm">{ Los índices válidos son: 0, 1, 2 }</span>
+
+<span class="cm">{ Acceder al último elemento: }</span>
+<span class="kw">MOSTRAR</span> colores[<span class="num">3</span> <span class="op">-</span> <span class="num">1</span>]   <span class="cm">→ "azul"</span>
+
+<span class="cm">{ En general: colores[tamaño - 1] }</span></div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 2: Operaciones ── -->
+  <div id="lesson-2" class="lesson-content hidden">
+
+    <div class="lesson-card">
+      <h3>✏️ Guardar un valor (escritura)</h3>
+      <p>Para guardar un dato en el arreglo indicamos el nombre, el índice entre corchetes, y el valor que queremos almacenar:</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> lockers[<span class="num">3</span>]
+
+<span class="cm">{ Guardar "Libro" en la posición 0: }</span>
+lockers[<span class="num">0</span>] <span class="op">←</span> <span class="str">"Libro"</span>
+
+<span class="cm">{ Guardar 99 en la posición 2: }</span>
+lockers[<span class="num">2</span>] <span class="op">←</span> <span class="num">99</span>
+
+<span class="cm">{ Estado del arreglo: }</span>
+<span class="cm">{ lockers → ["Libro", vacío, 99] }</span></div>
+    </div>
+
+    <div class="lesson-card">
+      <h3>👁️ Leer un valor (lectura)</h3>
+      <p>Para leer un dato usamos el nombre del arreglo y el índice de la posición que queremos consultar:</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> notas[<span class="num">4</span>] <span class="op">←</span> [<span class="num">85</span>, <span class="num">90</span>, <span class="num">78</span>, <span class="num">95</span>]
+
+<span class="cm">{ Leer y guardar en una variable: }</span>
+resultado <span class="op">←</span> notas[<span class="num">1</span>]
+<span class="kw">MOSTRAR</span> resultado          <span class="cm">→ 90</span>
+
+<span class="cm">{ Usar directamente en una condición: }</span>
+<span class="kw">SI</span> notas[<span class="num">3</span>] <span class="op">&gt;</span> <span class="num">89</span> <span class="kw">ENTONCES</span>
+    <span class="kw">MOSTRAR</span> <span class="str">"Excelente"</span>
+<span class="kw">FIN SI</span></div>
+    </div>
+
+    <div class="lesson-card">
+      <h3>🔄 Modificar un valor existente</h3>
+      <p>Asignar un nuevo valor a una posición que ya tenía datos simplemente lo reemplaza:</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> frutas[<span class="num">3</span>] <span class="op">←</span> [<span class="str">"manzana"</span>, <span class="str">"pera"</span>, <span class="str">"uva"</span>]
+
+<span class="cm">{ Reemplazar "pera" por "mango": }</span>
+frutas[<span class="num">1</span>] <span class="op">←</span> <span class="str">"mango"</span>
+
+<span class="cm">{ Resultado: }</span>
+<span class="cm">{ frutas → ["manzana", "mango", "uva"] }</span></div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 3: Recorrido ── -->
+  <div id="lesson-3" class="lesson-content hidden">
+
+    <div class="lesson-card">
+      <h3>🔄 Recorrer un arreglo</h3>
+      <p>Recorrer significa visitar cada posición del arreglo una por una. Se usa una estructura <strong>DESDE … HASTA</strong> (equivalente al ciclo for):</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> frutas[<span class="num">3</span>] <span class="op">←</span> [<span class="str">"manzana"</span>, <span class="str">"pera"</span>, <span class="str">"uva"</span>]
+
+<span class="cm">{ Mostrar todos los elementos: }</span>
+<span class="kw">DESDE</span> i <span class="op">←</span> <span class="num">0</span> <span class="kw">HASTA</span> <span class="num">2</span> <span class="kw">HACER</span>
+    <span class="kw">MOSTRAR</span> frutas[i]
+<span class="kw">FIN DESDE</span>
+
+<span class="cm">{ Salida: }</span>
+<span class="cm">{ "manzana"  "pera"  "uva" }</span></div>
+    </div>
+
+    <div class="lesson-card">
+      <h3>➕ Acumular valores</h3>
+      <p>Podemos usar el recorrido para calcular la suma, el mayor, el menor, o cualquier resultado sobre todos los datos:</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> notas[<span class="num">5</span>] <span class="op">←</span> [<span class="num">70</span>, <span class="num">85</span>, <span class="num">90</span>, <span class="num">60</span>, <span class="num">95</span>]
+suma <span class="op">←</span> <span class="num">0</span>
+
+<span class="cm">{ Sumar todas las notas: }</span>
+<span class="kw">DESDE</span> i <span class="op">←</span> <span class="num">0</span> <span class="kw">HASTA</span> <span class="num">4</span> <span class="kw">HACER</span>
+    suma <span class="op">←</span> suma <span class="op">+</span> notas[i]
+<span class="kw">FIN DESDE</span>
+
+promedio <span class="op">←</span> suma <span class="op">/</span> <span class="num">5</span>
+<span class="kw">MOSTRAR</span> promedio          <span class="cm">→ 80</span></div>
+    </div>
+
+    <div class="lesson-card">
+      <h3>🔍 Buscar un elemento</h3>
+      <p>Para saber si un valor existe en el arreglo recorremos todas las posiciones comparando una por una:</p>
+      <div class="code-block"><span class="kw">ARREGLO</span> nums[<span class="num">4</span>] <span class="op">←</span> [<span class="num">10</span>, <span class="num">25</span>, <span class="num">30</span>, <span class="num">15</span>]
+buscar <span class="op">←</span> <span class="num">25</span>
+encontrado <span class="op">←</span> <span class="kw">FALSO</span>
+
+<span class="kw">DESDE</span> i <span class="op">←</span> <span class="num">0</span> <span class="kw">HASTA</span> <span class="num">3</span> <span class="kw">HACER</span>
+    <span class="kw">SI</span> nums[i] <span class="op">=</span> buscar <span class="kw">ENTONCES</span>
+        encontrado <span class="op">←</span> <span class="kw">VERDADERO</span>
+        <span class="kw">MOSTRAR</span> <span class="str">"Encontrado en posición"</span>, i
+    <span class="kw">FIN SI</span>
+<span class="kw">FIN DESDE</span>
+
+<span class="kw">SI</span> <span class="kw">NO</span> encontrado <span class="kw">ENTONCES</span>
+    <span class="kw">MOSTRAR</span> <span class="str">"No está en el arreglo"</span>
+<span class="kw">FIN SI</span></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: SIMULATOR
+════════════════════════════════════════ -->
+<div id="screen-sim" class="screen has-nav hidden">
+
+  <div class="sim-header">
+    <div class="back-btn" onclick="showScreen('home')">←</div>
+    <h2>🧩 Simulador</h2>
+  </div>
+
+  <div class="array-state-bar">
+    <label>Estado actual del arreglo</label>
+    <div class="code-output" id="array-output">arreglo = []</div>
+  </div>
+
+  <div class="section-title">Los 6 Lockers (toca uno para seleccionar)</div>
+  <div class="lockers-grid" id="lockers-grid"></div>
+
+  <div class="input-zone" id="input-zone">
+    <label>Operación</label>
+    <div class="selected-indicator" id="selected-indicator">— Selecciona un locker —</div>
+    <div class="input-row">
+      <input type="text" id="value-input" placeholder="Escribe un valor..." maxlength="10" />
+      <button class="btn btn-primary" onclick="saveToLocker()" style="flex-shrink:0;padding:12px 18px">
+        💾 Guardar
+      </button>
+    </div>
+  </div>
+
+  <div class="section-title">Operaciones rápidas</div>
+  <div class="op-grid">
+    <button class="op-btn" onclick="pushValue()">
+      <span class="op-icon">➕</span>
+      <div><div style="font-size:12px">push()</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">Agregar al final</div></div>
+    </button>
+    <button class="op-btn" onclick="popValue()">
+      <span class="op-icon">➖</span>
+      <div><div style="font-size:12px">pop()</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">Quitar del final</div></div>
+    </button>
+    <button class="op-btn" onclick="readSelected()">
+      <span class="op-icon">👁️</span>
+      <div><div style="font-size:12px">read(i)</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">Leer seleccionado</div></div>
+    </button>
+    <button class="op-btn danger" onclick="clearSelected()">
+      <span class="op-icon">🗑️</span>
+      <div><div style="font-size:12px">clear(i)</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">Borrar seleccionado</div></div>
+    </button>
+  </div>
+
+  <div style="margin-top:16px">
+    <button class="btn btn-ghost" style="width:100%" onclick="resetArray()">🔄 Reiniciar arreglo</button>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: QUIZ
+════════════════════════════════════════ -->
+<div id="screen-quiz" class="screen has-nav hidden">
+
+  <div class="page-header">
+    <div class="back-btn" onclick="showScreen('home')">←</div>
+    <h2>🎯 Quiz</h2>
+  </div>
+
+  <!-- Resultado final (se muestra al terminar) -->
+  <div id="quiz-result">
+    <div style="font-size:32px" id="result-emoji">🎯</div>
+    <div class="result-score" id="result-score">0/5</div>
+    <div class="result-label" id="result-label">Resultado</div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="weak-areas" id="result-detail"></div>
+  </div>
+
+  <div id="quiz-container"></div>
+
+  <div style="margin-top:8px">
+    <button class="btn btn-secondary" style="width:100%" onclick="loadQuiz()">🔀 Nuevo quiz</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: AR
+════════════════════════════════════════ -->
+<div id="screen-ar" class="screen hidden">
+
+  <!-- Paso 1: pantalla de permiso / instrucciones -->
+  <div class="centered-content" id="ar-perm-screen">
+    <div class="perm-icon">📷</div>
+    <h2 class="perm-title">Experiencia AR</h2>
+    <p class="perm-body">Verás un arreglo de <strong>6 lockers 3D</strong> sobre el marcador <strong>Hiro</strong>. Cada locker tiene un <strong>índice</strong> y guarda un <strong>valor</strong>.</p>
+    <div class="hiro-preview">
+      <img src="https://raw.githack.com/jeromeetienne/AR.js/master/data/images/HIRO.jpg" alt="Marcador Hiro" />
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:-4px">Imprímelo o ábrelo en otra pantalla (con buen brillo)</p>
+    <ol class="ar-steps">
+      <li><span class="n">1</span><span><b>Activa la cámara</b> y permite el acceso cuando el navegador lo pida.</span></li>
+      <li><span class="n">2</span><span><b>Apunta al marcador</b> completo, a 20–40 cm y con buena luz.</span></li>
+      <li><span class="n">3</span><span><b>Dos modos:</b> 🔐 <b>Lockers</b> para abrir posiciones y 🧊 <b>Mover cubos</b> para cambiarlos de lugar.</span></li>
+    </ol>
+    <div id="ar-error-msg" style="display:none;background:rgba(255,107,157,0.12);border:1px solid rgba(255,107,157,0.4);border-radius:10px;padding:12px 16px;font-size:13px;color:#ff6b9d;max-width:300px;text-align:center;margin-top:4px;line-height:1.5"></div>
+    <p style="font-size:12px;color:var(--text-dim);max-width:300px;text-align:center;line-height:1.5">Al pulsar, <b>Chrome mostrará un mensaje</b> pidiendo permiso para usar la cámara. Toca <b>«Permitir»</b>.</p>
+    <button class="btn btn-ar" style="width:100%;max-width:280px" id="btn-launch-ar" onclick="launchARScene()">
+      📱 Activar cámara AR
+    </button>
+    <button class="btn btn-ghost" style="width:100%;max-width:280px" onclick="showScreen('home')">
+      ← Volver
+    </button>
+  </div>
+
+  <!-- Paso 2: escena AR (se inyecta dinámicamente) -->
+  <div id="ar-scene-container" style="display:none;position:fixed;inset:0;background:transparent;z-index:500;">
+
+    <!-- La escena A-Frame se crea aquí por JS -->
+
+    <!-- UI superpuesta -->
+    <div class="ar-ui-overlay" style="z-index:600;">
+      <div class="ar-top-bar">
+        <div class="ar-badge" id="ar-status">⏳ Iniciando…</div>
+        <div class="ar-top-right">
+          <button class="ar-icon-btn" onclick="arShowOnboard(true)" aria-label="Ayuda">?</button>
+          <button class="ar-exit-btn" onclick="exitAR()">✕ Salir</button>
+        </div>
+      </div>
+
+      <div class="ar-levelbar" id="ar-levelbar"></div>
+      <div class="ar-card" id="ar-challenge"></div>
+
+      <div class="ar-card" id="ar-tips">
+        <h4>🔎 No veo el marcador</h4>
+        <div>💡 Busca más luz y evita reflejos sobre el marcador.<br>
+        📏 Aléjate 20–40 cm y deja el marcador completo en cuadro.<br>
+        🔆 Si está en otra pantalla, sube el brillo.<br>
+        🖨️ Si es muy pequeño, imprímelo más grande.</div>
+      </div>
+    </div>
+
+    <!-- Cargando -->
+    <div id="ar-loader"><div class="spin"></div><div>Iniciando cámara y detector de marcador…<br><span style="font-size:12px;color:var(--text-muted)">La primera vez puede tardar unos segundos</span></div></div>
+
+    <!-- Tutorial rápido -->
+    <div id="ar-onboard">
+      <div class="ar-card">
+        <h3>👋 Cómo usar la AR</h3>
+        <ol class="ar-steps" style="max-width:none">
+          <li><span class="n">1</span><span>Apunta al marcador <b>Hiro</b>: aparecerán 6 lockers, cada uno con su <b>índice [0]…[5]</b>.</span></li>
+          <li><span class="n">2</span><span><b>Toca un locker</b> para abrir su puerta: acceder a <i>arreglo[i]</i> es ir directo a esa posición.</span></li>
+          <li><span class="n">3</span><span>Escribe un valor y pulsa <b>Guardar</b>. Abajo verás el <b>pseudocódigo</b> de cada acción.</span></li>
+          <li><span class="n">4</span><span>En <b>🧊 Mover cubos</b> arrastra un cubo a otra base (o tócalo y toca el destino). El arreglo y sus <b>posiciones se actualizan en vivo</b>, y también en el Simulador.</span></li>
+        </ol>
+        <button class="btn btn-ar" style="width:100%;margin-top:14px" onclick="arShowOnboard(false)">Entendido</button>
+      </div>
+    </div>
+
+    <!-- Panel inferior: pseudocódigo + arreglo + controles -->
+    <div class="ar-sheet" id="ar-sheet">
+      <div class="ar-sheet-head" onclick="toggleARSheet()">
+        <span class="ar-grab"></span>
+        <span id="ar-sheet-toggle">Controles ▾</span>
+      </div>
+      <div class="ar-pseudo" id="ar-pseudo"></div>
+      <div class="ar-note" id="ar-pseudo-note"></div>
+      <div class="ar-array-display" id="ar-array-display"></div>
+      <div id="ar-sheet-body">
+       <div id="ar-ctl-explore">
+        <div class="ar-input-row">
+          <input type="text" id="ar-input" placeholder="Valor (ej. 42, sol)…" maxlength="10" autocomplete="off" />
+          <button class="gold" onclick="arSaveValue()">Guardar</button>
+        </div>
+        <div class="ar-ops">
+          <button onclick="arPush()">➕ push()</button>
+          <button onclick="arPop()">➖ pop()</button>
+          <button onclick="arTraverse()">▶ Recorrer</button>
+          <button class="danger" onclick="arClear()">🗑️ Borrar</button>
+          <button onclick="arToggleChallenge()">🎯 Reto</button>
+          <button class="danger" onclick="arReset()">🔄 Reiniciar</button>
+          <button onclick="arChangeScale(-0.1)">➖ Tamaño</button>
+          <button onclick="arChangeScale(0.1)">➕ Tamaño</button>
+          <button onclick="arShowOnboard(true)">❓ Ayuda</button>
+        </div>
+       </div>
+       <div id="ar-ctl-cubes" style="display:none">
+        <div class="ar-input-row">
+          <input type="text" id="ar-cube-input" placeholder="Nuevo cubo (ej. 42, sol)…" maxlength="10" autocomplete="off" />
+          <button class="gold" onclick="arCubeAdd()">➕ Cubo</button>
+        </div>
+        <div class="ar-ops">
+          <button id="ar-btn-movemode" onclick="arToggleMoveMode()">↔ Modo: intercambiar</button>
+          <button onclick="arCubeUndo()">↩ Deshacer</button>
+          <button class="danger" onclick="arCubeRemove()">🗑 Quitar</button>
+          <button onclick="arCubeShuffle()">🔀 Mezclar</button>
+          <button class="danger" onclick="arCubeReset()">🔄 Reiniciar</button>
+          <button onclick="arShowOnboard(true)">❓ Ayuda</button>
+          <button onclick="arChangeScale(-0.1)">➖ Tamaño</button>
+          <button onclick="arChangeScale(0.1)">➕ Tamaño</button>
+        </div>
+       </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+const SIZE = 6;
+let array = new Array(SIZE).fill(null);
+let selectedIndex = null;
+let arActive = false;
+
+/* ══════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════ */
+const screens = ['home','learn','sim','quiz','ar'];
+const navItems = document.querySelectorAll('.nav-item');
+
+function showScreen(id) {
+  screens.forEach(s => {
+    const el = document.getElementById('screen-' + s);
+    if (s === id) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  // Update nav
+  const navMap = { home: 0, learn: 1, sim: 2, quiz: 3, ar: 4 };
+  navItems.forEach((item, i) => item.classList.toggle('active', i === navMap[id]));
+
+  // Show/hide nav
+  const nav = document.getElementById('bottom-nav');
+  nav.classList.toggle('hidden', id === 'ar');
+
+  if (id === 'sim') renderLockers();
+  if (id === 'quiz') loadQuiz();
+}
+
+/* ══════════════════════════════════════════════
+   SIMULATOR
+══════════════════════════════════════════════ */
+function renderLockers() {
+  const grid = document.getElementById('lockers-grid');
+  grid.innerHTML = '';
+  array.forEach((val, i) => {
+    const card = document.createElement('div');
+    card.className = `locker-card${val !== null ? ' filled' : ''}${selectedIndex === i ? ' selected' : ''}`;
+    card.innerHTML = `
+      <div class="locker-icon">${val !== null ? '🔒' : '🔓'}</div>
+      <div class="locker-index">índice [${i}]</div>
+      <div class="locker-value ${val === null ? 'empty-val' : ''}">${val !== null ? val : 'null'}</div>
+    `;
+    card.addEventListener('click', () => selectLocker(i));
+    grid.appendChild(card);
+  });
+  updateArrayOutput();
+  updateARDisplay();
+}
+
+function selectLocker(i) {
+  selectedIndex = i;
+  const indicator = document.getElementById('selected-indicator');
+  const val = array[i];
+  indicator.textContent = `arreglo[${i}] = ${val !== null ? `"${val}"` : 'null'}`;
+  indicator.style.color = val !== null ? 'var(--primary)' : 'var(--text-muted)';
+  renderLockers();
+
+  // Pre-fill input if has value
+  const input = document.getElementById('value-input');
+  if (val !== null) input.value = val;
+}
+
+function saveToLocker() {
+  if (selectedIndex === null) {
+    showToast('Selecciona un locker primero', 'warn');
+    return;
+  }
+  const val = document.getElementById('value-input').value.trim();
+  if (!val) {
+    showToast('Escribe un valor primero', 'warn');
+    return;
+  }
+  array[selectedIndex] = val;
+  document.getElementById('value-input').value = '';
+  document.getElementById('value-input').blur();
+  updateARLockers();
+  renderLockers();
+  showToast(`✅ Guardado en arreglo[${selectedIndex}]`, 'success');
+}
+
+function pushValue() {
+  const input = document.getElementById('value-input');
+  const val = input.value.trim() || `v${Date.now() % 100}`;
+  // Find first null slot
+  const emptyIdx = array.findIndex(v => v === null);
+  if (emptyIdx === -1) {
+    showToast('¡Arreglo lleno! Borra algo primero', 'warn');
+    return;
+  }
+  array[emptyIdx] = val;
+  input.value = '';
+  updateARLockers();
+  renderLockers();
+  showToast(`➕ push() → arreglo[${emptyIdx}] = "${val}"`, 'success');
+}
+
+function popValue() {
+  // Find last non-null
+  let lastIdx = -1;
+  for (let i = SIZE - 1; i >= 0; i--) {
+    if (array[i] !== null) { lastIdx = i; break; }
+  }
+  if (lastIdx === -1) {
+    showToast('El arreglo ya está vacío', 'warn');
+    return;
+  }
+  const removed = array[lastIdx];
+  array[lastIdx] = null;
+  if (selectedIndex === lastIdx) selectedIndex = null;
+  updateARLockers();
+  renderLockers();
+  showToast(`➖ pop() → eliminó "${removed}"`, 'success');
+}
+
+function readSelected() {
+  if (selectedIndex === null) {
+    showToast('Selecciona un locker primero', 'warn');
+    return;
+  }
+  const val = array[selectedIndex];
+  showToast(val !== null ? `👁️ arreglo[${selectedIndex}] = "${val}"` : `👁️ arreglo[${selectedIndex}] = null`, 'success');
+}
+
+function clearSelected() {
+  if (selectedIndex === null) {
+    showToast('Selecciona un locker primero', 'warn');
+    return;
+  }
+  const old = array[selectedIndex];
+  array[selectedIndex] = null;
+  if (old !== null) showToast(`🗑️ Borrado arreglo[${selectedIndex}]`, 'success');
+  else showToast('El locker ya estaba vacío', 'warn');
+  updateARLockers();
+  renderLockers();
+}
+
+function resetArray() {
+  array = new Array(SIZE).fill(null);
+  selectedIndex = null;
+  document.getElementById('selected-indicator').textContent = '— Selecciona un locker —';
+  document.getElementById('selected-indicator').style.color = 'var(--text-muted)';
+  updateARLockers();
+  renderLockers();
+  showToast('🔄 Arreglo reiniciado', 'success');
+}
+
+function updateArrayOutput() {
+  const vals = array.map(v => v === null ? 'null' : `"${v}"`);
+  document.getElementById('array-output').textContent = `arreglo = [${vals.join(', ')}]`;
+}
+
+/* ══════════════════════════════════════════════
+   AR MODE
+══════════════════════════════════════════════ */
+const AR_NAME = 'arreglo';
+const AR_POS = Array.from({ length: SIZE }, (_, i) => (i - (SIZE - 1) / 2) * 0.7);
+const AR_WORDS = ['sol', '42', 'AR', 'gato', '7', 'Hola', 'luz', '99'];
+const arSleep = ms => new Promise(r => setTimeout(r, ms));
+function arEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+let arSceneInjected = false;
+let arMarkerVisible = false;
+let arLostTimer = null;
+let arLoaderTimer = null;
+let arScale = 0.5;
+let arBusy = false;
+let arScore = 0;
+let arChallenge = null;
+let arDoorOpen = new Array(SIZE).fill(false);
+let arHandlers = null;
+
+/* ── Pantalla de permisos ───────────────────── */
+function startAR() {
+  showScreen('ar');
+  document.getElementById('screen-ar').classList.remove('ar-live');
+  document.getElementById('ar-perm-screen').style.display = 'flex';
+  document.getElementById('ar-scene-container').style.display = 'none';
+  document.getElementById('ar-error-msg').style.display = 'none';
+}
+
+function arShowError(msg, asHTML) {
+  const errDiv = document.getElementById('ar-error-msg');
+  if (asHTML) errDiv.innerHTML = msg; else errDiv.textContent = msg;
+  errDiv.style.display = 'block';
+  errDiv.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+let arPreStream = null;
+function arStopPreStream() {
+  if (arPreStream) { try { arPreStream.getTracks().forEach(t => t.stop()); } catch (e) {} arPreStream = null; }
+}
+
+function arDeniedHelp() {
+  return `<div style="text-align:left;line-height:1.55">
+    <b>🚫 La cámara está bloqueada para este sitio.</b><br>
+    Chrome no vuelve a mostrar el mensaje cuando se bloquea. Para activarla:<br>
+    <b>1.</b> Toca el candado 🔒 (o el icono ⚙️) junto a la dirección web.<br>
+    <b>2.</b> Entra a <b>Permisos</b> → <b>Cámara</b> → <b>Permitir</b>.<br>
+    <b>3.</b> Recarga la página y pulsa de nuevo «Activar cámara AR».<br>
+    <span style="opacity:.8">Android: Chrome ⋮ → Configuración → Configuración de sitios → Cámara.</span>
+  </div>`;
+}
+
+async function launchARScene() {
+  const btn = document.getElementById('btn-launch-ar');
+  document.getElementById('ar-error-msg').style.display = 'none';
+
+  // 1) ¿Cargaron las librerías (requiere internet)?
+  // AR.js registra "arjs" como sistema (no componente), y define THREEx y <a-marker>.
+  const arLibOk = typeof AFRAME !== 'undefined' && (
+    typeof THREEx !== 'undefined' ||
+    (AFRAME.systems && AFRAME.systems.arjs) ||
+    (AFRAME.components && (AFRAME.components['arjs-anchor'] || AFRAME.components.arjs)) ||
+    (AFRAME.primitives && AFRAME.primitives.primitives && AFRAME.primitives.primitives['a-marker'])
+  );
+  if (!arLibOk) {
+    arShowError(typeof AFRAME === 'undefined'
+      ? '❌ No se cargó A-Frame. Revisa tu conexión a internet y recarga la página.'
+      : '❌ No se cargó la librería AR.js (marcador). Revisa tu conexión a internet y recarga la página.');
+    return;
+  }
+  // 2) ¿Contexto seguro (HTTPS / localhost) y cámara disponible?
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    arShowError(`<div style="text-align:left;line-height:1.55"><b>🔒 Chrome no puede pedir la cámara en esta página.</b><br>
+      La cámara solo funciona si la página usa <b>HTTPS</b> (o <b>localhost</b>). Ahora se abrió como <b>${arEsc(location.protocol)}//</b>.<br>
+      Súbela a un hosting con HTTPS (GitHub Pages, Netlify o Vercel) y ábrela desde ese enlace.</div>`, true);
+    return;
+  }
+
+  // 3) ¿Ya está bloqueada? (Chrome no vuelve a mostrar el mensaje)
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const st = await navigator.permissions.query({ name: 'camera' });
+      if (st.state === 'denied') { arShowError(arDeniedHelp(), true); return; }
+    }
+  } catch (e) { /* algunos navegadores no soportan consultar el permiso: se continúa */ }
+
+  // 4) Pedir permiso: aquí Chrome muestra el mensaje emergente
+  btn.textContent = '👆 Toca «Permitir» en el mensaje de Chrome';
+  btn.disabled = true;
+  try {
+    arStopPreStream();
+    // Se mantiene abierta hasta que AR.js arranque su propio video, para no pedir permiso dos veces
+    arPreStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+  } catch (err) {
+    btn.textContent = '📱 Activar cámara AR';
+    btn.disabled = false;
+    const n = err && err.name, m = (err && err.message || '').toLowerCase();
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      if (m.indexOf('dismiss') !== -1) arShowError('⚠️ Cerraste el mensaje sin elegir. Pulsa otra vez «Activar cámara AR» y toca «Permitir».');
+      else arShowError(arDeniedHelp(), true);
+    }
+    else if (n === 'NotFoundError' || n === 'OverconstrainedError') arShowError('❌ No se encontró ninguna cámara en este dispositivo.');
+    else if (n === 'NotReadableError') arShowError('❌ La cámara está en uso por otra app o pestaña. Ciérrala y vuelve a intentar.');
+    else arShowError('❌ No se pudo acceder a la cámara (' + (n || 'error') + '). Recarga la página e inténtalo de nuevo.');
+    return;
+  }
+
+  btn.textContent = '📱 Activar cámara AR';
+  btn.disabled = false;
+
+  document.getElementById('ar-perm-screen').style.display = 'none';
+  document.getElementById('screen-ar').classList.add('ar-live');
+  document.getElementById('ar-scene-container').style.display = 'block';
+  document.body.classList.add('ar-on');
+  document.documentElement.classList.add('ar-on');
+  arActive = true;
+  arMarkerVisible = false;
+
+  arSetStatus('loading');
+  document.getElementById('ar-loader').style.display = 'flex';
+  document.getElementById('ar-tips').style.display = 'none';
+
+  if (!arSceneInjected) {
+    injectARScene();
+    arSceneInjected = true;
+  }
+
+  arPseudo([`ARREGLO ${AR_NAME}[${SIZE}]`, `{ ${SIZE} lockers: índices del 0 al ${SIZE - 1} }`],
+    'Toca un locker para abrirlo y acceder a su posición.');
+  updateARLockers();
+  if (arChallenge) arRenderChallenge();
+
+  // Tutorial la primera vez
+  let seen = false;
+  try { seen = localStorage.getItem('arOnboardSeen') === '1'; } catch (e) {}
+  if (!seen) arShowOnboard(true);
+}
+
+/* ── Estado visual ──────────────────────────── */
+function arSetStatus(state) {
+  const el = document.getElementById('ar-status');
+  if (!el) return;
+  el.classList.remove('ok', 'warn');
+  if (state === 'loading') el.textContent = '⏳ Iniciando…';
+  else if (state === 'found') { el.textContent = '✅ Marcador detectado'; el.classList.add('ok'); }
+  else { el.textContent = '🔍 Busca el marcador Hiro'; el.classList.add('warn'); }
+}
+
+function arHideLoader() {
+  clearTimeout(arLoaderTimer);
+  arStopPreStream();
+  const l = document.getElementById('ar-loader');
+  if (l) l.style.display = 'none';
+  if (!arMarkerVisible) { arSetStatus('searching'); arStartLostTimer(); }
+}
+
+function arStartLostTimer() {
+  clearTimeout(arLostTimer);
+  arLostTimer = setTimeout(() => {
+    if (arActive && !arMarkerVisible) document.getElementById('ar-tips').style.display = 'block';
+  }, 6000);
+}
+
+function arShowOnboard(show) {
+  document.getElementById('ar-onboard').style.display = show ? 'flex' : 'none';
+  if (!show) { try { localStorage.setItem('arOnboardSeen', '1'); } catch (e) {} }
+}
+
+function toggleARSheet() {
+  const sheet = document.getElementById('ar-sheet');
+  sheet.classList.toggle('collapsed');
+  document.getElementById('ar-sheet-toggle').textContent =
+    sheet.classList.contains('collapsed') ? 'Controles ▴' : 'Controles ▾';
+}
+
+/* ── Escena 3D ──────────────────────────────── */
+function injectARScene() {
+  const container = document.getElementById('ar-scene-container');
+  arDoorOpen = new Array(SIZE).fill(false);
+
+  const lockersHTML = AR_POS.map((x, i) => `
+    <a-entity id="ar-locker-${i}" position="${x} 0 0">
+      <a-box id="ar-body-${i}" class="clickable" data-index="${i}"
+        position="0 0.35 0" width="0.56" height="0.7" depth="0.5"
+        material="color: #26354f; side: back; metalness: 0.2; roughness: 0.8"
+        animation="property: position; from: 0 0.35 0; to: 0 0.38 0; dur: ${1000 + i * 120}; easing: easeInOutSine; loop: true; dir: alternate">
+      </a-box>
+      <a-box id="ar-item-${i}" position="0 0.3 -0.05" width="0.26" height="0.26" depth="0.26"
+        color="#4ecdc4" visible="false"></a-box>
+      <a-entity id="ar-door-${i}" position="-0.27 0.35 0.25">
+        <a-box id="ar-doorbox-${i}" class="clickable" data-index="${i}"
+          position="0.27 0 0.01" width="0.54" height="0.68" depth="0.03"
+          color="#3a4f73" metalness="0.3" roughness="0.5">
+          <a-sphere class="clickable" data-index="${i}" position="0.2 0 0.03" radius="0.035" color="#ffd700"></a-sphere>
+          <a-text class="clickable" data-index="${i}" value="[${i}]" position="0 0.2 0.025"
+            align="center" color="#4ecdc4" width="1.8"></a-text>
+        </a-box>
+      </a-entity>
+      <a-text id="ar-val-${i}" value="null" position="0 0.95 0" align="center"
+        color="#4a5568" width="1.8"></a-text>
+    </a-entity>
+  `).join('');
+
+  const sceneHTML = `
+    <a-scene
+      id="ar-scene"
+      embedded
+      arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best;"
+      vr-mode-ui="enabled: false"
+      renderer="antialias: true; alpha: true;"
+      cursor="rayOrigin: mouse; fuse: false"
+      raycaster="objects: .clickable; far: 100"
+      style="position:fixed;inset:0;width:100%;height:100%;z-index:501;">
+
+      <a-marker id="ar-marker" preset="hiro" smooth="true" smoothCount="10" smoothTolerance="0.01" smoothThreshold="5">
+        <a-entity id="ar-root" scale="${arScale} ${arScale} ${arScale}">
+          ${lockersHTML}
+          <a-text value="ARREGLO ${AR_NAME}[${SIZE}]"
+            position="0 1.45 0" align="center"
+            color="#4ecdc4" width="4"></a-text>
+        </a-entity>
+        <a-entity id="ar-game-root" scale="${arScale} ${arScale} ${arScale}" visible="false"></a-entity>
+      </a-marker>
+
+      <a-entity camera></a-entity>
+    </a-scene>
+  `;
+
+  const overlay = container.querySelector('.ar-ui-overlay');
+  overlay.insertAdjacentHTML('beforebegin', sceneHTML);
+
+  const scene = document.getElementById('ar-scene');
+  const marker = document.getElementById('ar-marker');
+
+  arHandlers = {
+    onVideo: () => arHideLoader(),
+    onCamErr: () => {
+      exitAR();
+      showScreen('ar');
+      startAR();
+      arShowError('❌ La cámara no pudo iniciarse. Cierra otras apps que la usen y vuelve a intentar.');
+    },
+    onFound: () => {
+      arMarkerVisible = true;
+      clearTimeout(arLostTimer);
+      document.getElementById('ar-tips').style.display = 'none';
+      arSetStatus('found');
+      arHideLoaderOnly();
+    },
+    onLost: () => {
+      arMarkerVisible = false;
+      arSetStatus('searching');
+      arStartLostTimer();
+    }
+  };
+  window.addEventListener('arjs-video-loaded', arHandlers.onVideo);
+  window.addEventListener('camera-error', arHandlers.onCamErr);
+  marker.addEventListener('markerFound', arHandlers.onFound);
+  marker.addEventListener('markerLost', arHandlers.onLost);
+
+  // Si por alguna razón no llega el evento de video, no dejar el loader eterno
+  arLoaderTimer = setTimeout(arHideLoader, 15000);
+
+  const bind = () => {
+    scene.querySelectorAll('.clickable[data-index]').forEach(el => {
+      const i = parseInt(el.getAttribute('data-index'), 10);
+      el.addEventListener('click', () => arSelect(i));
+    });
+    // Arrastrar / tocar cubos (niveles 2-4)
+    const cv = scene.canvas || scene.querySelector('canvas');
+    if (cv) {
+      cv.style.touchAction = 'none';
+      cv.addEventListener('pointerdown', arOnDown);
+      cv.addEventListener('pointermove', arOnMove);
+      cv.addEventListener('pointerup', arOnUp);
+      cv.addEventListener('pointercancel', arOnUp);
+    }
+    updateARLockers();
+    arApplyMode();
+  };
+  if (scene.hasLoaded) bind(); else scene.addEventListener('loaded', bind);
+}
+
+function arHideLoaderOnly() {
+  clearTimeout(arLoaderTimer);
+  const l = document.getElementById('ar-loader');
+  if (l) l.style.display = 'none';
+}
+
+function teardownARScene() {
+  arStopPreStream();
+  clearTimeout(arLostTimer);
+  clearTimeout(arLoaderTimer);
+  try {
+    if (arHandlers) {
+      window.removeEventListener('arjs-video-loaded', arHandlers.onVideo);
+      window.removeEventListener('camera-error', arHandlers.onCamErr);
+    }
+  } catch (e) {}
+  arHandlers = null;
+  try {
+    // Apagar la cámara de verdad
+    document.querySelectorAll('video').forEach(v => {
+      if (v.srcObject && v.srcObject.getTracks) v.srcObject.getTracks().forEach(t => t.stop());
+      if (v.id === 'arjs-video' || v.classList.contains('arjs-video')) v.remove();
+    });
+    const scene = document.getElementById('ar-scene');
+    if (scene) scene.remove();
+  } catch (e) { console.warn('AR teardown:', e); }
+  arSceneInjected = false;
+  arMarkerVisible = false;
+}
+
+function arSetDoor(i, open) {
+  if (arDoorOpen[i] === open) return;
+  arDoorOpen[i] = open;
+  const door = document.getElementById('ar-door-' + i);
+  if (!door) return;
+  const cur = door.getAttribute('rotation');
+  const y = cur && typeof cur.y === 'number' ? cur.y : 0;
+  door.removeAttribute('animation__door');
+  door.setAttribute('animation__door',
+    `property: rotation; from: 0 ${y} 0; to: 0 ${open ? -105 : 0} 0; dur: 380; easing: easeOutCubic`);
+}
+
+function arPopItem(i) {
+  const item = document.getElementById('ar-item-' + i);
+  if (!item) return;
+  item.removeAttribute('animation__pop');
+  item.setAttribute('animation__pop', 'property: scale; from: 0.2 0.2 0.2; to: 1 1 1; dur: 450; easing: easeOutBack');
+}
+
+function updateARLockers() {
+  for (let i = 0; i < SIZE; i++) {
+    const v = array[i];
+    const sel = selectedIndex === i;
+    const valEl = document.getElementById('ar-val-' + i);
+    if (valEl) {
+      valEl.setAttribute('value', v !== null ? v : 'null');
+      valEl.setAttribute('color', sel ? '#ffd700' : (v !== null ? '#4ecdc4' : '#4a5568'));
+    }
+    const item = document.getElementById('ar-item-' + i);
+    if (item) item.setAttribute('visible', v !== null);
+    const doorbox = document.getElementById('ar-doorbox-' + i);
+    if (doorbox) doorbox.setAttribute('color', sel ? '#8a7414' : '#3a4f73');
+    arSetDoor(i, sel);
+  }
+  updateARDisplay();
+}
+
+function updateARDisplay() {
+  const display = document.getElementById('ar-array-display');
+  if (!display) return;
+  if (arMode === 'cubes') {
+    display.innerHTML = array.map((v, i) =>
+      `<div class="ar-cell static ${v === null ? 'empty-ar' : ''} ${arChanged.has(i) ? 'sel' : ''}">[${i}]${v !== null ? ': ' + arEsc(v) : ''}</div>`
+    ).join('');
+    return;
+  }
+  display.innerHTML = array.map((v, i) =>
+    `<button class="ar-cell ${v === null ? 'empty-ar' : ''} ${selectedIndex === i ? 'sel' : ''}" onclick="arSelect(${i})">[${i}]${v !== null ? ': ' + arEsc(v) : ''}</button>`
+  ).join('');
+}
+
+function arChangeScale(d) {
+  arScale = Math.min(1.0, Math.max(0.25, Math.round((arScale + d) * 100) / 100));
+  ['ar-root', 'ar-game-root'].forEach(id => {
+    const r = document.getElementById(id);
+    if (r) r.setAttribute('scale', `${arScale} ${arScale} ${arScale}`);
+  });
+  showToast(`📏 Tamaño ${Math.round(arScale * 100)}%`);
+}
+
+/* ── Pseudocódigo en vivo ───────────────────── */
+function arHL(line) {
+  return arEsc(line).replace(
+    /(\{[^}]*\})|("[^"]*")|\b(ARREGLO|MOSTRAR|DESDE|HASTA|HACER|MIENTRAS|SI|ENTONCES)\b|(←)|\b(\d+)\b/g,
+    (m, cm, str, kw, op, num) =>
+      cm ? `<span class="cm">${cm}</span>` :
+      str ? `<span class="str">${str}</span>` :
+      kw ? `<span class="kw">${kw}</span>` :
+      op ? `<span class="op">${op}</span>` :
+      `<span class="num">${num}</span>`
+  );
+}
+
+function arPseudo(lines, note) {
+  const p = document.getElementById('ar-pseudo');
+  const n = document.getElementById('ar-pseudo-note');
+  if (p) p.innerHTML = lines.map(arHL).join('\n');
+  if (n) n.textContent = note || '';
+}
+
+/* ── Sincronía con el simulador ─────────────── */
+function syncSimSelection() {
+  const ind = document.getElementById('selected-indicator');
+  if (!ind) return;
+  if (selectedIndex === null) {
+    ind.textContent = '— Selecciona un locker —';
+    ind.style.color = 'var(--text-muted)';
+  } else {
+    const v = array[selectedIndex];
+    ind.textContent = `arreglo[${selectedIndex}] = ${v !== null ? `"${v}"` : 'null'}`;
+    ind.style.color = v !== null ? 'var(--primary)' : 'var(--text-muted)';
+  }
+}
+
+/* ── Operaciones AR ─────────────────────────── */
+function arSelect(i) {
+  if (arBusy) return;
+  if (selectedIndex === i) {          // tocar de nuevo = cerrar locker
+    selectedIndex = null;
+    updateARLockers(); syncSimSelection();
+    arPseudo([`{ locker [${i}] cerrado }`], 'Toca un locker para acceder a su posición.');
+    return;
+  }
+  selectedIndex = i;
+  const v = array[i];
+  const input = document.getElementById('ar-input');
+  if (input) input.value = v !== null ? v : '';
+  updateARLockers(); syncSimSelection();
+  arPseudo([
+    `MOSTRAR ${AR_NAME}[${i}]`,
+    `{ resultado: ${v !== null ? '"' + v + '"' : 'vacío'} }`
+  ], `Acceso directo: el índice [${i}] te lleva a este locker sin revisar los demás.`);
+  arCheckChallenge({ type: 'select', i });
+}
+
+function arSaveValue() {
+  if (arBusy) return;
+  if (selectedIndex === null) { showToast('Toca un locker primero', 'warn'); return; }
+  const val = document.getElementById('ar-input').value.trim();
+  if (!val) { showToast('Escribe un valor (o usa Borrar)', 'warn'); return; }
+  const i = selectedIndex;
+  array[i] = val;
+  document.getElementById('ar-input').blur();
+  updateARLockers(); renderLockers(); syncSimSelection(); arPopItem(i);
+  arPseudo([`${AR_NAME}[${i}] ← "${val}"`],
+    `Escritura: solo cambia la posición [${i}]; los demás lockers no se tocan.`);
+  arCheckChallenge({ type: 'write', i });
+}
+
+function arClear() {
+  if (arBusy) return;
+  if (selectedIndex === null) { showToast('Toca un locker primero', 'warn'); return; }
+  const i = selectedIndex;
+  if (array[i] === null) { showToast('Ese locker ya estaba vacío', 'warn'); return; }
+  const old = array[i];
+  array[i] = null;
+  updateARLockers(); renderLockers(); syncSimSelection();
+  arPseudo([`${AR_NAME}[${i}] ← vacío`, `{ se quitó "${old}" }`], 'El locker sigue existiendo: el tamaño del arreglo no cambia.');
+}
+
+function arPush() {
+  if (arBusy) return;
+  const input = document.getElementById('ar-input');
+  const val = input.value.trim() || `v${Date.now() % 100}`;
+  const idx = array.findIndex(v => v === null);
+  if (idx === -1) { showToast('¡Arreglo lleno! Borra algo primero', 'warn'); return; }
+  array[idx] = val;
+  input.value = '';
+  selectedIndex = idx;
+  updateARLockers(); renderLockers(); syncSimSelection(); arPopItem(idx);
+  arPseudo([
+    `DESDE i ← 0 HASTA ${SIZE - 1} HACER`,
+    `  SI ${AR_NAME}[i] = vacío ENTONCES`,
+    `    ${AR_NAME}[${idx}] ← "${val}"   { primer hueco }`
+  ], `Se busca el primer locker vacío y se guarda ahí. El tamaño fijo es ${SIZE}.`);
+  arCheckChallenge({ type: 'write', i: idx });
+}
+
+function arPop() {
+  if (arBusy) return;
+  let last = -1;
+  for (let i = SIZE - 1; i >= 0; i--) { if (array[i] !== null) { last = i; break; } }
+  if (last === -1) { showToast('El arreglo ya está vacío', 'warn'); return; }
+  const removed = array[last];
+  array[last] = null;
+  selectedIndex = last;
+  updateARLockers(); renderLockers(); syncSimSelection();
+  arPseudo([
+    `i ← ${SIZE - 1}`,
+    `MIENTRAS ${AR_NAME}[i] = vacío HACER`,
+    `  i ← i - 1`,
+    `${AR_NAME}[${last}] ← vacío   { se quita "${removed}" }`
+  ], 'Se localiza el último locker ocupado y se vacía.');
+}
+
+async function arTraverse() {
+  if (arBusy) return;
+  arBusy = true;
+  try {
+    for (let i = 0; i < SIZE; i++) {
+      selectedIndex = i;
+      updateARLockers();
+      const v = array[i];
+      arPseudo([
+        `DESDE i ← 0 HASTA ${SIZE - 1} HACER`,
+        `  MOSTRAR ${AR_NAME}[i]   { i = ${i} }`
+      ], `Visitando [${i}] → ${v !== null ? '"' + v + '"' : 'vacío'}`);
+      await arSleep(750);
+      if (!arActive) return;
+    }
+    selectedIndex = null;
+    updateARLockers(); syncSimSelection();
+    arPseudo([
+      `DESDE i ← 0 HASTA ${SIZE - 1} HACER`,
+      `  MOSTRAR ${AR_NAME}[i]`,
+      `{ recorrido terminado: ${SIZE} lockers visitados }`
+    ], `El ciclo visita todos los índices, del 0 al ${SIZE - 1} (tamaño - 1).`);
+  } finally {
+    arBusy = false;
+  }
+}
+
+function arReset() {
+  if (arBusy) return;
+  resetArray();
+  document.getElementById('ar-input').value = '';
+  arPseudo([`ARREGLO ${AR_NAME}[${SIZE}]`, `{ ${SIZE} lockers vacíos }`], 'Arreglo reiniciado.');
+}
+
+/* ── Retos ──────────────────────────────────── */
+function arToggleChallenge() {
+  if (arChallenge) { arChallenge = null; document.getElementById('ar-challenge').style.display = 'none'; }
+  else arNewChallenge();
+}
+
+function arNewChallenge() {
+  const word = AR_WORDS[Math.floor(Math.random() * AR_WORDS.length)];
+  const kind = ['locate', 'write', 'first', 'last'][Math.floor(Math.random() * 4)];
+  const i = Math.floor(Math.random() * SIZE);
+  if (kind === 'locate') arChallenge = { kind, index: i, text: `Abre el locker con índice [${i}]` };
+  else if (kind === 'write') arChallenge = { kind, index: i, value: word, text: `Guarda "${word}" en ${AR_NAME}[${i}]` };
+  else if (kind === 'first') arChallenge = { kind, index: 0, value: word, text: `Guarda "${word}" en el PRIMER locker. ¿Qué índice es?` };
+  else arChallenge = { kind, index: SIZE - 1, value: word, text: `Guarda "${word}" en el ÚLTIMO locker. ¿Qué índice es?` };
+  if (kind === 'locate') { selectedIndex = null; updateARLockers(); syncSimSelection(); }
+  arRenderChallenge();
+}
+
+function arRenderChallenge(done) {
+  const el = document.getElementById('ar-challenge');
+  if (!el || !arChallenge) return;
+  el.classList.toggle('done', !!done);
+  el.style.display = 'block';
+  el.innerHTML = `<h4><span>🎯 Reto</span><span>⭐ ${arScore}</span></h4>
+    <div class="txt">${done ? '🎉 ¡Correcto!' : arEsc(arChallenge.text)}</div>`;
+}
+
+function arCheckChallenge(ev) {
+  const c = arChallenge;
+  if (!c) return;
+  let ok = false;
+  if (c.kind === 'locate') ok = ev.type === 'select' && ev.i === c.index;
+  else if (ev.type === 'write') {
+    ok = ev.i === c.index && array[ev.i] === c.value;
+    if (!ok && array[ev.i] === c.value) showToast(`Casi: eso es ${AR_NAME}[${ev.i}]. Recuerda que el índice empieza en 0`, 'warn');
+  }
+  if (ok) {
+    arScore++;
+    arRenderChallenge(true);
+    setTimeout(() => { if (arChallenge === c) arNewChallenge(); }, 1700);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   MODOS DE AR: 🔐 Lockers  ·  🧊 Mover cubos
+   En "Mover cubos" cada cubo es un valor y cada base es un índice.
+   Al moverlos, el arreglo se actualiza en vivo (y en el Simulador).
+══════════════════════════════════════════════ */
+const AR_MODES = [
+  { id: 'explore', label: '🔐 Lockers' },
+  { id: 'cubes', label: '🧊 Mover cubos' }
+];
+const AR_CUBE_COLORS = ['#4ecdc4', '#ff6b9d', '#ffd700', '#8e7dff', '#ff9f43', '#54a0ff'];
+let arMode = 'explore';
+let arCubes = [];            // { id, label, spot, el }
+let arCubeSeq = 0;
+let arSelCube = null;        // id del cubo seleccionado
+let arSelSpot = null;        // base vacía seleccionada
+let arDrag = null;
+let arMoveMode = 'swap';     // 'swap' = intercambiar · 'insert' = insertar (desplaza)
+let arUndoStack = [];
+let arChanged = new Set();
+let arChangedTimer = null;
+let arHoverSpot = null;
+
+function arAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function arCubeAt(spot) { return arCubes.find(c => c.spot === spot) || null; }
+function arShuffle(a) {
+  const r = a.slice();
+  for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+
+/* ── Barra de modos ─────────────────────────── */
+function arRenderModeBar() {
+  const el = document.getElementById('ar-levelbar');
+  if (!el) return;
+  el.innerHTML = AR_MODES.map(m =>
+    `<button class="ar-lvl ${m.id === arMode ? 'on' : ''}" onclick="arSetMode('${m.id}')">${m.label}</button>`
+  ).join('');
+}
+
+function arSetMode(m) {
+  if (arBusy || m === arMode) return;
+  arMode = m;
+  arApplyMode();
+}
+
+function arApplyMode() {
+  const root = document.getElementById('ar-root');
+  const g = document.getElementById('ar-game-root');
+  const scene = document.getElementById('ar-scene');
+  if (!root || !g || !scene) return;
+  arRenderModeBar();
+  arSelCube = null; arSelSpot = null; arDrag = null; arHoverSpot = null;
+  const inp = document.getElementById('ar-input'); if (inp) inp.blur();
+
+  if (arMode === 'explore') {
+    root.setAttribute('visible', true);
+    g.setAttribute('visible', false);
+    g.innerHTML = '';
+    arCubes = [];
+    scene.setAttribute('raycaster', 'objects', '.clickable');
+    document.getElementById('ar-ctl-explore').style.display = 'block';
+    document.getElementById('ar-ctl-cubes').style.display = 'none';
+    selectedIndex = null;
+    updateARLockers(); syncSimSelection();
+    if (arChallenge) arRenderChallenge();
+    arPseudo([`ARREGLO ${AR_NAME}[${SIZE}]`, `{ ${SIZE} lockers: índices del 0 al ${SIZE - 1} }`],
+      'Toca un locker para abrirlo y acceder a su posición.');
+  } else {
+    selectedIndex = null;
+    updateARLockers();
+    root.setAttribute('visible', false);
+    g.setAttribute('visible', true);
+    scene.setAttribute('raycaster', 'objects', '.none');
+    document.getElementById('ar-ctl-explore').style.display = 'none';
+    document.getElementById('ar-ctl-cubes').style.display = 'block';
+    document.getElementById('ar-challenge').style.display = 'none';
+    arBuildCubes();
+    arPseudo([`ARREGLO ${AR_NAME}[${SIZE}]`, `{ cada cubo es un valor; cada base es un índice }`],
+      'Arrastra un cubo a otra base (o tócalo y toca el destino). Las posiciones se actualizan en vivo.');
+  }
+}
+
+/* ── Construcción de la escena de cubos ─────── */
+function arCubeHTML(c) {
+  return `<a-entity id="ar-cube-${c.id}" position="${AR_POS[c.spot]} 0.27 0">
+      <a-box width="0.46" height="0.46" depth="0.46" color="${AR_CUBE_COLORS[c.id % AR_CUBE_COLORS.length]}" metalness="0.2" roughness="0.5"></a-box>
+      <a-plane position="0 0.52 -0.005" width="0.8" height="0.22" color="#07080f" opacity="0.8"></a-plane>
+      <a-text value="${arAttr(c.label)}" position="0 0.52 0" align="center" color="#ffffff" width="4"></a-text>
+    </a-entity>`;
+}
+
+function arRenderCubes() {
+  const g = document.getElementById('ar-game-root');
+  g.querySelectorAll('[id^="ar-cube-"]').forEach(e => e.remove());
+  g.insertAdjacentHTML('beforeend', arCubes.map(arCubeHTML).join(''));
+  arCubes.forEach(c => { c.el = document.getElementById('ar-cube-' + c.id); });
+}
+
+function arBuildCubes() {
+  const g = document.getElementById('ar-game-root');
+  if (!g) return;
+  arCubes = []; arCubeSeq = 0; arUndoStack = [];
+  // Si el arreglo está vacío, se siembran 4 cubos de ejemplo para poder jugar de inmediato
+  if (array.every(v => v === null)) ['A', 'B', 'C', 'D'].forEach((v, i) => { array[i] = v; });
+  array.forEach((v, i) => { if (v !== null) arCubes.push({ id: arCubeSeq++, label: String(v), spot: i, el: null }); });
+
+  let h = `<a-text value="ARREGLO ${AR_NAME}[${SIZE}]" position="0 1.3 0" align="center" color="#4ecdc4" width="6"></a-text>`;
+  for (let i = 0; i < SIZE; i++) {
+    h += `<a-box id="ar-spot-${i}" position="${AR_POS[i]} 0.02 0" width="0.64" height="0.04" depth="0.64" color="#1f2d44"></a-box>
+      <a-box position="${AR_POS[i]} 0.1 0.37" width="0.64" height="0.18" depth="0.03" color="#0d1117">
+        <a-text value="[${i}]" position="0 0 0.025" align="center" color="#4ecdc4" width="4"></a-text>
+      </a-box>`;
+  }
+  h += `<a-text id="ar-state-text" value="" position="0 0.06 0.95" align="center" color="#ffd700" width="6"></a-text>`;
+  g.innerHTML = h;
+  arRenderCubes();
+  arCubesRefresh(new Set());
+}
+
+/* ── Estado: array ⇄ cubos ──────────────────── */
+function arPaintSpots() {
+  for (let i = 0; i < SIZE; i++) {
+    const el = document.getElementById('ar-spot-' + i);
+    if (!el) continue;
+    let col = arCubeAt(i) ? '#2b4468' : '#1f2d44';
+    if (arSelSpot === i) col = '#6b5a10';
+    if (arHoverSpot === i) col = '#7a6a1a';
+    if (arChanged.has(i)) col = '#8a7414';
+    el.setAttribute('color', col);
+  }
+}
+
+function arCubesRefresh(changed) {
+  for (let i = 0; i < SIZE; i++) array[i] = null;
+  arCubes.forEach(c => { array[c.spot] = c.label; });
+  arChanged = changed || new Set();
+  clearTimeout(arChangedTimer);
+  if (arChanged.size) arChangedTimer = setTimeout(() => { arChanged = new Set(); arPaintSpots(); updateARDisplay(); }, 1400);
+  const st = document.getElementById('ar-state-text');
+  if (st) st.setAttribute('value', `${AR_NAME} = [${array.map(v => v === null ? '_' : v).join(', ')}]`);
+  arPaintSpots();
+  if (typeof renderLockers === 'function') renderLockers();
+  syncSimSelection();
+  updateARDisplay();
+  arCubeHighlight();
+}
+
+function arCubeHighlight() {
+  arCubes.forEach(c => {
+    const b = c.el && c.el.querySelector('a-box');
+    if (b) b.setAttribute('material', 'emissiveIntensity', c.id === arSelCube ? 0.7 : 0);
+    if (b && c.id === arSelCube) b.setAttribute('material', 'emissive', '#ffd700');
+  });
+}
+
+function arSnap(c, animate) {
+  if (!c.el) return;
+  const cur = c.el.object3D.position;
+  c.el.removeAttribute('animation__move');
+  if (animate) {
+    c.el.setAttribute('animation__move',
+      `property: position; from: ${cur.x} ${cur.y} ${cur.z}; to: ${AR_POS[c.spot]} 0.27 0; dur: 300; easing: easeOutQuad`);
+  } else c.el.setAttribute('position', `${AR_POS[c.spot]} 0.27 0`);
+}
+
+/* ── Lógica de movimiento (pura, probada) ───── */
+function arComputeMove(cubes, id, to, mode) {
+  const pos = new Map(cubes.map(c => [c.id, c.spot]));
+  const c = cubes.find(x => x.id === id);
+  const a = c.spot;
+  const at = s => cubes.find(x => pos.get(x.id) === s) || null;
+  const changed = new Set();
+  const N = 'arreglo';
+  let lines, note;
+  const other = at(to);
+  if (!other) {
+    pos.set(id, to); changed.add(a); changed.add(to);
+    lines = [`${N}[${to}] ← ${N}[${a}]`, `${N}[${a}] ← vacío`];
+    note = `El valor "${c.label}" se copia a [${to}] y [${a}] queda vacío. Los demás no cambian.`;
+  } else if (mode === 'swap') {
+    pos.set(id, to); pos.set(other.id, a); changed.add(a); changed.add(to);
+    lines = [`temp ← ${N}[${a}]`, `${N}[${a}] ← ${N}[${to}]`, `${N}[${to}] ← temp`];
+    note = `Intercambio: "${c.label}" y "${other.label}" cambian de lugar. Se usa temp para no perder un valor.`;
+  } else {
+    const step = to > a ? 1 : -1;
+    cubes.forEach(o => {
+      if (o.id === id) return;
+      const p = pos.get(o.id);
+      if ((step === 1 && p > a && p <= to) || (step === -1 && p < a && p >= to)) {
+        pos.set(o.id, p - step); changed.add(p); changed.add(p - step);
+      }
+    });
+    pos.set(id, to); changed.add(a); changed.add(to);
+    lines = step === 1
+      ? [`temp ← ${N}[${a}]`, `DESDE k ← ${a} HASTA ${to - 1} HACER`, `  ${N}[k] ← ${N}[k+1]`, `${N}[${to}] ← temp`]
+      : [`temp ← ${N}[${a}]`, `k ← ${a}`, `MIENTRAS k > ${to} HACER`, `  ${N}[k] ← ${N}[k-1]`, `  k ← k - 1`, `${N}[${to}] ← temp`];
+    note = `Inserción: "${c.label}" entra en [${to}] y los valores del camino se desplazan un lugar.`;
+  }
+  return { pos, changed, lines, note };
+}
+
+function arPushUndo() {
+  arUndoStack.push(arCubes.map(c => ({ id: c.id, label: c.label, spot: c.spot })));
+  if (arUndoStack.length > 30) arUndoStack.shift();
+}
+
+function arDropCube(id, to) {
+  const c = arCubes.find(x => x.id === id);
+  if (!c) return;
+  if (c.spot === to) { arSnap(c, true); return; }
+  arPushUndo();
+  const r = arComputeMove(arCubes, id, to, arMoveMode);
+  arCubes.forEach(o => { const ns = r.pos.get(o.id); if (ns !== o.spot) { o.spot = ns; } arSnap(o, true); });
+  arSelCube = null; arSelSpot = null;
+  arPseudo(r.lines, r.note);
+  arCubesRefresh(r.changed);
+}
+
+/* ── Acciones de los botones ────────────────── */
+function arToggleMoveMode() {
+  arMoveMode = arMoveMode === 'swap' ? 'insert' : 'swap';
+  const b = document.getElementById('ar-btn-movemode');
+  if (b) b.textContent = arMoveMode === 'swap' ? '↔ Modo: intercambiar' : '⤵ Modo: insertar';
+  showToast(arMoveMode === 'swap'
+    ? 'Al soltar sobre otro cubo, se INTERCAMBIAN'
+    : 'Al soltar sobre otro cubo, se INSERTA y los demás se desplazan');
+}
+
+function arCubeAdd() {
+  const input = document.getElementById('ar-cube-input');
+  const val = input.value.trim() || `v${Date.now() % 100}`;
+  let spot = (arSelSpot !== null && !arCubeAt(arSelSpot)) ? arSelSpot : -1;
+  if (spot === -1) spot = Array.from({ length: SIZE }, (_, i) => i).find(i => !arCubeAt(i));
+  if (spot === undefined) { showToast('¡Arreglo lleno! Quita un cubo primero', 'warn'); return; }
+  arPushUndo();
+  const c = { id: arCubeSeq++, label: val, spot, el: null };
+  arCubes.push(c);
+  const g = document.getElementById('ar-game-root');
+  g.insertAdjacentHTML('beforeend', arCubeHTML(c));
+  c.el = document.getElementById('ar-cube-' + c.id);
+  c.el.setAttribute('animation__pop', 'property: scale; from: 0.2 0.2 0.2; to: 1 1 1; dur: 450; easing: easeOutBack');
+  input.value = ''; input.blur();
+  arSelSpot = null; arSelCube = null;
+  arPseudo([`${AR_NAME}[${spot}] ← "${val}"`], `Se guarda "${val}" en la posición [${spot}].`);
+  arCubesRefresh(new Set([spot]));
+}
+
+function arCubeRemove() {
+  if (arSelCube === null) { showToast('Toca un cubo para seleccionarlo', 'warn'); return; }
+  const c = arCubes.find(x => x.id === arSelCube);
+  if (!c) return;
+  arPushUndo();
+  arCubes = arCubes.filter(x => x !== c);
+  if (c.el) c.el.remove();
+  arSelCube = null;
+  arPseudo([`${AR_NAME}[${c.spot}] ← vacío`, `{ se quitó "${c.label}" }`], 'La base [' + c.spot + '] sigue existiendo, solo queda vacía.');
+  arCubesRefresh(new Set([c.spot]));
+}
+
+function arCubeUndo() {
+  const snap = arUndoStack.pop();
+  if (!snap) { showToast('No hay nada que deshacer', 'warn'); return; }
+  arCubes = snap.map(s => ({ ...s, el: null }));
+  arSelCube = null; arSelSpot = null;
+  arRenderCubes();
+  arPseudo([`{ se deshizo el último movimiento }`], 'Volviste al estado anterior del arreglo.');
+  arCubesRefresh(new Set());
+}
+
+function arCubeShuffle() {
+  if (!arCubes.length) { showToast('Agrega cubos primero', 'warn'); return; }
+  arPushUndo();
+  const spots = arShuffle(Array.from({ length: SIZE }, (_, i) => i)).slice(0, arCubes.length);
+  const ch = new Set();
+  arCubes.forEach((c, k) => { ch.add(c.spot); c.spot = spots[k]; ch.add(c.spot); arSnap(c, true); });
+  arSelCube = null; arSelSpot = null;
+  arPseudo([`{ los valores cambiaron de posición }`], 'Ahora intenta ordenarlos con intercambios o inserciones.');
+  arCubesRefresh(ch);
+}
+
+function arCubeReset() {
+  resetArray();
+  arBuildCubes();
+  arPseudo([`ARREGLO ${AR_NAME}[${SIZE}] ← ["A", "B", "C", "D", vacío, vacío]`], 'Arreglo reiniciado con 4 cubos de ejemplo.');
+}
+
+/* ── Entrada táctil: arrastrar o tocar ──────── */
+function arRay(ev) {
+  const sc = document.getElementById('ar-scene');
+  const T = AFRAME.THREE;
+  const r = sc.canvas.getBoundingClientRect();
+  const rc = new T.Raycaster();
+  rc.setFromCamera(new T.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), sc.camera);
+  return rc;
+}
+
+function arPickIdx(ev, objs) {
+  const hits = arRay(ev).intersectObjects(objs, true);
+  if (!hits.length) return -1;
+  let o = hits[0].object;
+  while (o) { const i = objs.indexOf(o); if (i !== -1) return i; o = o.parent; }
+  return -1;
+}
+
+function arPointerToLocal(ev, localY) {
+  const T = AFRAME.THREE;
+  const root = document.getElementById('ar-game-root').object3D;
+  root.updateWorldMatrix(true, false);
+  const origin = new T.Vector3(0, localY, 0); root.localToWorld(origin);
+  const q = new T.Quaternion(); root.getWorldQuaternion(q);
+  const normal = new T.Vector3(0, 1, 0).applyQuaternion(q);
+  const plane = new T.Plane().setFromNormalAndCoplanarPoint(normal, origin);
+  const hit = new T.Vector3();
+  if (!arRay(ev).ray.intersectPlane(plane, hit)) return null;
+  return root.worldToLocal(hit);
+}
+
+function arNearestSpot(p) {
+  let best = -1, bd = 0.55;
+  if (p) for (let s = 0; s < SIZE; s++) {
+    const d = Math.hypot(AR_POS[s] - p.x, p.z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+
+function arOnDown(ev) {
+  if (arMode !== 'cubes') return;
+  if (!arMarkerVisible) { showToast('Apunta la cámara al marcador Hiro', 'warn'); return; }
+  const idx = arPickIdx(ev, arCubes.map(c => c.el.object3D));
+  if (idx === -1) {
+    const spotEls = Array.from({ length: SIZE }, (_, i) => document.getElementById('ar-spot-' + i));
+    const s = arPickIdx(ev, spotEls.map(e => e.object3D));
+    if (s === -1) return;
+    if (arSelCube !== null) { const sel = arSelCube; arSelCube = null; arDropCube(sel, s); }
+    else if (!arCubeAt(s)) { arSelSpot = arSelSpot === s ? null : s; arPaintSpots(); showToast(arSelSpot === null ? 'Base deseleccionada' : `Base [${s}] elegida: usa ➕ Cubo`); }
+    return;
+  }
+  arDrag = { id: arCubes[idx].id, x0: ev.clientX, y0: ev.clientY, moved: false };
+  try { ev.target.setPointerCapture(ev.pointerId); } catch (e) {}
+  ev.preventDefault();
+}
+
+function arOnMove(ev) {
+  if (!arDrag) return;
+  const c = arCubes.find(x => x.id === arDrag.id);
+  if (!c) { arDrag = null; return; }
+  if (!arDrag.moved && Math.hypot(ev.clientX - arDrag.x0, ev.clientY - arDrag.y0) > 10) {
+    arDrag.moved = true;
+    arSelCube = null; arCubeHighlight();
+    c.el.removeAttribute('animation__move');
+  }
+  if (arDrag.moved) {
+    const p = arPointerToLocal(ev, 0.7);
+    if (p) {
+      c.el.object3D.position.set(p.x, 0.7, p.z);
+      const h = arNearestSpot(p);
+      if (h !== arHoverSpot) { arHoverSpot = h === c.spot ? null : h; arPaintSpots(); }
+    }
+  }
+}
+
+function arOnUp(ev) {
+  if (!arDrag) return;
+  const d = arDrag; arDrag = null;
+  const c = arCubes.find(x => x.id === d.id);
+  if (!c) return;
+  arHoverSpot = null;
+  if (d.moved) {
+    const best = arNearestSpot(arPointerToLocal(ev, 0.27));
+    if (best === -1) { arSnap(c, true); arPaintSpots(); }
+    else arDropCube(d.id, best);
+  } else {
+    // Toque simple: seleccionar, deseleccionar o usar como destino
+    if (arSelCube === null) { arSelCube = d.id; arSelSpot = null; arPaintSpots(); arCubeHighlight(); }
+    else if (arSelCube === d.id) { arSelCube = null; arCubeHighlight(); }
+    else { const sel = arSelCube; arSelCube = null; arDropCube(sel, c.spot); }
+  }
+}
+
+function exitAR() {
+  arActive = false;
+  arBusy = false;
+  arDrag = null; arSelCube = null;
+  teardownARScene();
+  document.body.classList.remove('ar-on');
+  document.documentElement.classList.remove('ar-on');
+  document.getElementById('ar-onboard').style.display = 'none';
+  document.getElementById('ar-scene-container').style.display = 'none';
+  document.getElementById('screen-ar').classList.remove('ar-live');
+  showScreen('sim');
+}
+
+/* ══════════════════════════════════════════════
+   LESSONS
+══════════════════════════════════════════════ */
+function showLesson(idx, btn) {
+  document.querySelectorAll('.lesson-content').forEach((el, i) => {
+    el.classList.toggle('hidden', i !== idx);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ══════════════════════════════════════════════
+   QUIZ
+══════════════════════════════════════════════ */
+const QUESTIONS = [
+  {
+    tema: 'Índices',
+    q: '¿Cuál es el índice del PRIMER elemento de un arreglo?',
+    opts: ['1', '0', '-1', 'tamaño'],
+    ans: 1,
+    exp: 'Los arreglos siempre empiezan desde el índice 0. El primer locker tiene dirección [0], no [1].'
+  },
+  {
+    tema: 'Lectura',
+    q: 'Dado el pseudocódigo:\nARREGLO frutas[3] ← ["manzana","pera","uva"]\n¿Qué valor tiene frutas[2]?',
+    opts: ['"manzana"', '"pera"', '"uva"', 'vacío'],
+    ans: 2,
+    exp: 'El índice 2 apunta al tercer elemento. Recuerda: 0→"manzana", 1→"pera", 2→"uva".'
+  },
+  {
+    tema: 'Escritura',
+    q: '¿Qué instrucción en pseudocódigo guarda el valor 99 en la posición 0 del arreglo "notas"?',
+    opts: ['notas ← 99', 'notas[1] ← 99', 'notas[0] ← 99', 'ARREGLO notas ← 99'],
+    ans: 2,
+    exp: 'Para guardar en una posición específica: nombreArreglo[índice] ← valor. El índice 0 es la primera posición.'
+  },
+  {
+    tema: 'Índices',
+    q: 'Un arreglo tiene tamaño 4. ¿Cuál es el índice del ÚLTIMO elemento?',
+    opts: ['4', '3', '5', '2'],
+    ans: 1,
+    exp: 'El índice del último elemento siempre es tamaño - 1. Con tamaño 4: el último está en [3].'
+  },
+  {
+    tema: 'Recorrido',
+    q: '¿Qué estructura de control se usa para visitar TODOS los elementos de un arreglo?',
+    opts: ['SI … ENTONCES', 'DESDE … HASTA … HACER', 'MIENTRAS … HACER', 'MOSTRAR'],
+    ans: 1,
+    exp: 'La estructura DESDE … HASTA … HACER (equivalente al ciclo for) permite recorrer cada posición del arreglo.'
+  },
+  {
+    tema: 'Recorrido',
+    q: 'Para recorrer ARREGLO nums[5] desde el inicio hasta el final, el contador i debe ir:',
+    opts: ['DESDE i ← 1 HASTA 5', 'DESDE i ← 0 HASTA 4', 'DESDE i ← 0 HASTA 5', 'DESDE i ← 1 HASTA 4'],
+    ans: 1,
+    exp: 'Los índices van de 0 a tamaño-1. Para 5 elementos: DESDE i ← 0 HASTA 4 HACER (índices válidos: 0,1,2,3,4).'
+  },
+  {
+    tema: 'Escritura',
+    q: 'Después de ejecutar:\nARREGLO letras[3] ← ["A","B","C"]\nletras[1] ← "Z"\n¿Cómo queda el arreglo?',
+    opts: ['["Z","B","C"]', '["A","B","Z"]', '["A","Z","C"]', '["A","B","C","Z"]'],
+    ans: 2,
+    exp: 'letras[1] ← "Z" reemplaza solo la posición 1 (el segundo elemento "B") por "Z". Las otras posiciones no cambian.'
+  },
+  {
+    tema: 'Declaración',
+    q: '¿Qué indica el número entre corchetes al declarar ARREGLO notas[6]?',
+    opts: ['El valor inicial', 'El índice máximo permitido', 'La cantidad de elementos que puede guardar', 'El tipo de dato'],
+    ans: 2,
+    exp: 'El número entre corchetes en la declaración indica el TAMAÑO del arreglo, es decir, cuántos elementos puede almacenar.'
+  },
+  {
+    tema: 'Lectura',
+    q: 'Se ejecuta:\nARREGLO x[4] ← [10, 20, 30, 40]\nresultado ← x[0] + x[3]\n¿Cuánto vale resultado?',
+    opts: ['30', '50', '60', '70'],
+    ans: 1,
+    exp: 'x[0] = 10 y x[3] = 40. La suma es 10 + 40 = 50. Recuerda que [0] es el primero y [3] el último.'
+  },
+  {
+    tema: 'Recorrido',
+    q: 'Para encontrar el mayor valor en un arreglo de números, ¿qué se necesita comparar en cada iteración?',
+    opts: ['El índice actual con el tamaño', 'El elemento actual con el mayor encontrado hasta ahora', 'El primer elemento con el último', 'El índice con el valor'],
+    ans: 1,
+    exp: 'Se guarda un "mayor" provisional y en cada iteración se compara con el elemento actual. Si el actual es mayor, se actualiza.'
+  },
+];
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+/* Estado del quiz */
+let quizQuestions = [];
+let quizAnswers   = [];   // true/false por pregunta
+let quizDone      = [];   // si ya respondió esa pregunta
+
+function loadQuiz() {
+  quizQuestions = shuffle(QUESTIONS).slice(0, 5);
+  quizAnswers   = new Array(quizQuestions.length).fill(null);
+  quizDone      = new Array(quizQuestions.length).fill(false);
+
+  document.getElementById('quiz-result').style.display = 'none';
+
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = quizQuestions.map((q, qi) => `
+    <div class="quiz-card" id="qcard-${qi}">
+      <div class="q-num">Pregunta ${qi + 1} de ${quizQuestions.length} · ${q.tema}</div>
+      <div class="q-text" style="white-space:pre-line">${q.q}</div>
+      <div class="quiz-options">
+        ${q.opts.map((opt, oi) => `
+          <button class="quiz-opt" id="qopt-${qi}-${oi}"
+            onclick="answerQuiz(this, ${qi}, ${oi}, ${q.ans})">
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div class="quiz-feedback" id="qfb-${qi}"></div>
+    </div>
+  `).join('');
+
+  // Scroll al inicio del quiz
+  document.getElementById('screen-quiz').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function answerQuiz(btn, qi, chosen, correct) {
+  if (quizDone[qi]) return;
+  quizDone[qi] = true;
+  quizAnswers[qi] = (chosen === correct);
+
+  const card   = document.getElementById('qcard-' + qi);
+  const opts   = card.querySelectorAll('.quiz-opt');
+  const fb     = document.getElementById('qfb-' + qi);
+  const q      = quizQuestions[qi];
+
+  opts.forEach(o => o.classList.add('disabled'));
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    fb.className = 'quiz-feedback show ok';
+    fb.textContent = '✅ ' + q.exp;
+    showToast('¡Correcto!', 'success');
+  } else {
+    btn.classList.add('wrong');
+    opts[correct].classList.add('correct');
+    fb.className = 'quiz-feedback show err';
+    fb.textContent = '❌ ' + q.exp;
+  }
+
+  // Verificar si ya respondió todas
+  if (quizDone.every(d => d)) {
+    setTimeout(showQuizResult, 900);
+  }
+}
+
+function showQuizResult() {
+  const total   = quizQuestions.length;
+  const correct = quizAnswers.filter(Boolean).length;
+  const pct     = Math.round((correct / total) * 100);
+
+  // Encabezado
+  const scoreEl = document.getElementById('result-score');
+  const labelEl = document.getElementById('result-label');
+  const subEl   = document.getElementById('result-sub');
+  const emojiEl = document.getElementById('result-emoji');
+
+  scoreEl.textContent = `${correct}/${total}`;
+  scoreEl.className = 'result-score ' + (pct === 100 ? 'perfect' : pct >= 60 ? 'good' : 'needs');
+
+  if (pct === 100) {
+    emojiEl.textContent = '🏆';
+    labelEl.textContent = '¡Perfecto! Dominaste todo';
+    subEl.textContent   = 'Excelente comprensión de los arreglos en pseudocódigo.';
+  } else if (pct >= 80) {
+    emojiEl.textContent = '🎉';
+    labelEl.textContent = '¡Muy bien!';
+    subEl.textContent   = `Respondiste ${correct} de ${total} correctamente (${pct}%). Casi perfecto.`;
+  } else if (pct >= 60) {
+    emojiEl.textContent = '👍';
+    labelEl.textContent = 'Buen intento';
+    subEl.textContent   = `Respondiste ${correct} de ${total} correctamente (${pct}%). Sigue practicando.`;
+  } else {
+    emojiEl.textContent = '📖';
+    labelEl.textContent = 'Necesitas repasar';
+    subEl.textContent   = `Respondiste ${correct} de ${total} correctamente (${pct}%). Revisa la sección Aprender.`;
+  }
+
+  // Desglose de temas
+  const temaMap = {};
+  quizQuestions.forEach((q, i) => {
+    if (!temaMap[q.tema]) temaMap[q.tema] = { ok: 0, total: 0 };
+    temaMap[q.tema].total++;
+    if (quizAnswers[i]) temaMap[q.tema].ok++;
+  });
+
+  const weakTopics   = Object.entries(temaMap).filter(([, v]) => v.ok < v.total);
+  const strongTopics = Object.entries(temaMap).filter(([, v]) => v.ok === v.total);
+
+  let detailHTML = '';
+
+  if (weakTopics.length) {
+    detailHTML += `<h4>Temas a reforzar</h4>`;
+    detailHTML += weakTopics.map(([tema, v]) => `
+      <div class="weak-item">
+        <div class="weak-dot"></div>
+        <div><strong>${tema}</strong> — ${v.ok}/${v.total} correctas. Repasa la pestaña correspondiente en Aprender.</div>
+      </div>`).join('');
+  }
+
+  if (strongTopics.length) {
+    detailHTML += `<h4 style="margin-top:${weakTopics.length ? '14px' : '0'}">Temas dominados</h4>`;
+    detailHTML += strongTopics.map(([tema]) =>
+      `<div class="strong-item">✅ ${tema}</div>`).join('');
+  }
+
+  document.getElementById('result-detail').innerHTML = detailHTML;
+  document.getElementById('quiz-result').style.display = 'block';
+
+  // Scroll al resultado
+  document.getElementById('quiz-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ══════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = type; }, 2800);
+}
+
+/* ══════════════════════════════════════════════
+   HERO ANIMATION
+══════════════════════════════════════════════ */
+const heroVals = ['🍎','42','hi','🎮','99','🌟','JS','yo'];
+let hvIdx = 0;
+setInterval(() => {
+  const lockers = document.querySelectorAll('#hero-array .locker-preview.lit');
+  if (lockers.length) {
+    lockers[Math.floor(Math.random() * lockers.length)].querySelector('.val').textContent = heroVals[hvIdx % heroVals.length];
+    hvIdx++;
+  }
+}, 1600);
+
+/* ══════════════════════════════════════════════
+   ENTER key in input
+══════════════════════════════════════════════ */
+document.getElementById('value-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { saveToLocker(); }
+});
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+renderLockers();
+</script>
+</body>
+</html>
